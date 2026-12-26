@@ -6,23 +6,18 @@ const http = require("http");
 const { Server } = require("socket.io");
 
 const PORT = Number(process.env.PORT) || 3000;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-
-if (!ADMIN_PASSWORD || ADMIN_PASSWORD.length < 12) {
-  throw new Error("Set ADMIN_PASSWORD to a secret of at least 12 characters.");
-}
+const ROOM_TTL_MS = 3 * 60 * 60 * 1000;
+const MAX_ROOMS = 100;
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
-  serveClient: true,
   transports: ["websocket", "polling"],
   maxHttpBufferSize: 1e5
 });
 
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
-
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
@@ -32,110 +27,228 @@ app.use((req, res, next) => {
   next();
 });
 
-// Expose only the two intended HTML pages. Do not publish server.js,
- // package files, documentation, or deployment configuration as static assets.
 app.get("/", (_req, res) => res.sendFile(__dirname + "/client.html"));
 app.get("/master.html", (_req, res) => res.sendFile(__dirname + "/master.html"));
 app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
 
-const state = {
-  locked: false,
-  winner: null,
-  scores: { A: 0, B: 0 },
-  mysteryResult: null
-};
+const rooms = new Map();
+const prizes = ["ضاعف نقاطك", "خصم نقطة", "أضف نقطة", "سؤال خاص", "تجميد الفريق الآخر", "جولة إضافية", "بطاقة إنقاذ"];
 
-const prizes = [
-  "🎁 دبل النقاط",
-  "🎁 خصم نقطة",
-  "🎁 إضافة نقطة",
-  "🎁 سؤال خاص",
-  "🎁 تجميد الخصم",
-  "🎁 جولة إضافية",
-  "🎁 بطاقة إنقاذ"
-];
-
-const passwordDigest = (value) =>
-  crypto.createHash("sha256").update(value, "utf8").digest();
-
-function isAdmin(socket) {
-  return socket.data.isAdmin === true;
+function cleanName(value, fallback) {
+  if (typeof value !== "string") return fallback;
+  const name = value.trim().replace(/[<>]/g, "").slice(0, 24);
+  return name || fallback;
 }
 
-function requireAdmin(socket, eventName) {
-  if (!isAdmin(socket)) {
-    socket.emit("action:error", "هذه العملية متاحة للحكم فقط.");
-    return false;
-  }
-  return true;
+function digest(value) {
+  return crypto.createHash("sha256").update(value, "utf8").digest();
+}
+
+function safeEqualHash(value, expectedHash) {
+  if (typeof value !== "string" || !Buffer.isBuffer(expectedHash)) return false;
+  return crypto.timingSafeEqual(digest(value), expectedHash);
+}
+
+function makeCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code;
+  do {
+    code = Array.from({ length: 6 }, () => alphabet[crypto.randomInt(alphabet.length)]).join("");
+  } while (rooms.has(code));
+  return code;
+}
+
+function publicRoom(room) {
+  return {
+    code: room.code,
+    name: room.name,
+    visibility: room.visibility,
+    players: room.players.size,
+    createdAt: room.createdAt
+  };
+}
+
+function roomState(room) {
+  return {
+    code: room.code,
+    name: room.name,
+    visibility: room.visibility,
+    locked: room.locked,
+    winner: room.winner,
+    scores: { ...room.scores },
+    mysteryResult: room.mysteryResult,
+    players: [...room.players.values()].map(({ id, name, team, isOwner }) => ({ id, name, team, isOwner }))
+  };
+}
+
+function publishRoom(room) {
+  room.updatedAt = Date.now();
+  io.to(room.code).emit("room:state", roomState(room));
+  io.emit("rooms:list", listPublicRooms());
+}
+
+function listPublicRooms() {
+  return [...rooms.values()]
+    .filter((room) => room.visibility === "public")
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map(publicRoom);
+}
+
+function getRoom(socket) {
+  return rooms.get(socket.data.roomCode);
+}
+
+function isOwner(socket, room, token) {
+  return !!room && socket.data.roomCode === room.code && safeEqualHash(token, room.ownerTokenHash);
+}
+
+function emitError(socket, message) {
+  socket.emit("app:error", message);
+}
+
+function removePlayer(socket) {
+  const room = getRoom(socket);
+  if (!room) return;
+  room.players.delete(socket.id);
+  socket.leave(room.code);
+  socket.data.roomCode = null;
+  publishRoom(room);
 }
 
 io.on("connection", (socket) => {
-  socket.emit("state", state);
+  socket.data.joinFailures = 0;
+  socket.emit("rooms:list", listPublicRooms());
 
-  socket.data.loginFailures = 0;
-  socket.on("admin:login", (payload = {}) => {
-    if (socket.data.loginFailures >= 5) {
-      socket.emit("admin:login-result", { ok: false, message: "محاولات كثيرة. أعد الاتصال وحاول لاحقًا." });
-      socket.disconnect(true);
+  socket.on("rooms:list", () => socket.emit("rooms:list", listPublicRooms()));
+
+  socket.on("room:create", (payload = {}) => {
+    if (rooms.size >= MAX_ROOMS) return emitError(socket, "وصلنا للحد المؤقت للغرف. حاول لاحقًا.");
+    removePlayer(socket);
+    const code = makeCode();
+    const ownerToken = crypto.randomBytes(32).toString("hex");
+    const room = {
+      code,
+      name: cleanName(payload.name, "غرفة جديدة"),
+      visibility: payload.visibility === "private" ? "private" : "public",
+      ownerTokenHash: digest(ownerToken),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      locked: false,
+      winner: null,
+      scores: { A: 0, B: 0 },
+      mysteryResult: null,
+      players: new Map()
+    };
+    rooms.set(code, room);
+    socket.join(code);
+    socket.data.roomCode = code;
+    room.players.set(socket.id, { id: socket.id, name: "الحكم", team: null, isOwner: true });
+    socket.emit("room:created", { room: roomState(room), ownerToken });
+    publishRoom(room);
+  });
+
+  socket.on("room:join", (payload = {}) => {
+    const code = typeof payload.code === "string" ? payload.code.trim().toUpperCase() : "";
+    const room = rooms.get(code);
+    if (!room) {
+      socket.data.joinFailures += 1;
+      emitError(socket, "الغرفة غير موجودة أو انتهت صلاحيتها.");
+      if (socket.data.joinFailures >= 8) socket.disconnect(true);
       return;
     }
+    socket.data.joinFailures = 0;
+    removePlayer(socket);
+    socket.join(code);
+    socket.data.roomCode = code;
+    room.players.set(socket.id, {
+      id: socket.id,
+      name: cleanName(payload.name, "لاعب"),
+      team: null,
+      isOwner: false
+    });
+    socket.emit("room:joined", { room: roomState(room) });
+    publishRoom(room);
+  });
 
-    const candidate = typeof payload.password === "string" && payload.password.length <= 256
-      ? payload.password
-      : "";
-    const candidateDigest = passwordDigest(candidate);
-    const valid = crypto.timingSafeEqual(candidateDigest, passwordDigest(ADMIN_PASSWORD));
+  socket.on("room:reconnect-owner", (payload = {}) => {
+    const code = typeof payload.code === "string" ? payload.code.trim().toUpperCase() : "";
+    const room = rooms.get(code);
+    if (!room || !safeEqualHash(payload.ownerToken, room.ownerTokenHash)) return emitError(socket, "تعذر استعادة صلاحية مالك الغرفة.");
+    removePlayer(socket);
+    socket.join(code);
+    socket.data.roomCode = code;
+    room.players.set(socket.id, { id: socket.id, name: "الحكم", team: null, isOwner: true });
+    socket.emit("room:owner-restored", { room: roomState(room) });
+    publishRoom(room);
+  });
 
-    if (!valid) {
-      socket.data.loginFailures += 1;
-      socket.emit("admin:login-result", { ok: false, message: "كلمة المرور غير صحيحة." });
-      return;
+  socket.on("team:select", (team) => {
+    const room = getRoom(socket);
+    const player = room && room.players.get(socket.id);
+    if (!room || !player || !["A", "B"].includes(team)) return;
+    player.team = team;
+    publishRoom(room);
+  });
+
+  socket.on("press", () => {
+    const room = getRoom(socket);
+    const player = room && room.players.get(socket.id);
+    if (!room || !player || player.isOwner || !player.team || room.locked) return;
+    room.locked = true;
+    room.winner = player.team;
+    publishRoom(room);
+  });
+
+  socket.on("owner:action", (payload = {}) => {
+    const room = getRoom(socket);
+    if (!room || !isOwner(socket, room, payload.ownerToken)) return emitError(socket, "هذه العملية متاحة لصاحب الغرفة فقط.");
+    switch (payload.action) {
+      case "reset":
+        room.locked = false;
+        room.winner = null;
+        room.mysteryResult = null;
+        break;
+      case "mystery":
+        room.mysteryResult = prizes[crypto.randomInt(prizes.length)];
+        break;
+      case "add":
+      case "remove": {
+        const team = payload.team;
+        if (!["A", "B"].includes(team)) return;
+        room.scores[team] = payload.action === "add"
+          ? Math.min(999, room.scores[team] + 1)
+          : Math.max(0, room.scores[team] - 1);
+        break;
+      }
+      case "close":
+        io.to(room.code).emit("room:closed", "أغلق صاحب الغرفة هذه الجلسة.");
+        rooms.delete(room.code);
+        io.emit("rooms:list", listPublicRooms());
+        return;
+      default:
+        return;
     }
-
-    socket.data.isAdmin = true;
-    socket.emit("admin:login-result", { ok: true });
-    socket.emit("state", state);
+    publishRoom(room);
   });
 
-  socket.on("press", (team) => {
-    if (team !== "A" && team !== "B") return;
-    if (state.locked) return;
-
-    state.locked = true;
-    state.winner = team;
-    io.emit("state", state);
-    io.emit("winner", team);
-  });
-
-  socket.on("reset", () => {
-    if (!requireAdmin(socket, "reset")) return;
-    state.locked = false;
-    state.winner = null;
-    state.mysteryResult = null;
-    io.emit("state", state);
-  });
-
-  socket.on("mystery", () => {
-    if (!requireAdmin(socket, "mystery")) return;
-    state.mysteryResult = prizes[crypto.randomInt(prizes.length)];
-    io.emit("state", state);
-  });
-
-  socket.on("addPoint", (team) => {
-    if (!requireAdmin(socket, "addPoint")) return;
-    if (team !== "A" && team !== "B") return;
-    state.scores[team] = Math.min(999, state.scores[team] + 1);
-    io.emit("state", state);
-  });
-
-  socket.on("removePoint", (team) => {
-    if (!requireAdmin(socket, "removePoint")) return;
-    if (team !== "A" && team !== "B") return;
-    state.scores[team] = Math.max(0, state.scores[team] - 1);
-    io.emit("state", state);
+  socket.on("disconnect", () => {
+    const room = getRoom(socket);
+    if (!room) return;
+    room.players.delete(socket.id);
+    publishRoom(room);
   });
 });
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [code, room] of rooms) {
+    if (now - room.updatedAt > ROOM_TTL_MS) {
+      io.to(code).emit("room:closed", "انتهت صلاحية الغرفة بسبب عدم النشاط.");
+      rooms.delete(code);
+    }
+  }
+  io.emit("rooms:list", listPublicRooms());
+}, 60_000).unref();
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`Buzzer system listening on port ${PORT}`);

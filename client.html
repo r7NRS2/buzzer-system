@@ -1,90 +1,57 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101827">
-  <title>نظام الجرس</title>
-  <style>
-    :root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#101827;color:#f8fafc}
-    *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at top,#1e3a5f,#101827 58%)}
-    main{width:min(100%,560px);text-align:center}
-    h1{font-size:clamp(2rem,7vw,3rem);margin:0 0 10px}
-    p{color:#cbd5e1}
-    .card{background:#182538;border:1px solid #334155;border-radius:24px;padding:24px;box-shadow:0 18px 50px #0005}
-    .teams{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:24px}
-    button{font:inherit;font-weight:bold;border:0;border-radius:18px;cursor:pointer;min-height:110px;color:white;padding:18px;touch-action:manipulation}
-    button:disabled{opacity:.45;cursor:not-allowed}
-    #teamA{background:#1677e8}#teamB{background:#dc3545}
-    #buzz{width:100%;min-height:190px;margin-top:18px;background:#0f9d78;font-size:2.5rem}
-    #status{font-size:1.25rem;min-height:3em;margin:20px 0 0}
-    .muted{font-size:.9rem;color:#94a3b8}
-    .score{display:flex;justify-content:space-around;margin-top:16px;font-size:1.2rem}
-    @media(max-width:420px){.teams{grid-template-columns:1fr}button{min-height:84px}#buzz{min-height:160px}}
-  </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090e1d">
+<title>Buzzer | العب مع أصحابك</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+:root{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#f4f6ff;background:#090e1d;font-synthesis:none}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% -10%,#26346c 0,transparent 42%),radial-gradient(ellipse at 0% 70%,#123e4c 0,transparent 35%),#090e1d}.wrap{width:min(1120px,calc(100% - 32px));margin:auto;padding:26px 0 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:58px}.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:21px}.logo{display:grid;place-items:center;width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,#5c6cff,#13c7b4);box-shadow:0 8px 30px #536bff55;font-size:23px}.pill{border:1px solid #ffffff20;border-radius:999px;padding:8px 14px;color:#aeb9d8;font-size:13px}.hero{text-align:center;max-width:760px;margin:0 auto 42px}.eyebrow{display:inline-flex;gap:8px;align-items:center;padding:7px 13px;border:1px solid #8b9aff44;border-radius:99px;color:#b8c2ff;background:#6675ff16;font-size:13px}.dot{width:7px;height:7px;border-radius:50%;background:#34dfbd;box-shadow:0 0 12px #34dfbd}.hero h1{font-size:clamp(38px,7vw,68px);line-height:1.2;letter-spacing:-2px;margin:20px 0 12px}.grad{background:linear-gradient(90deg,#8e9aff,#4de0c9);-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{font-size:18px;color:#9da9c8;line-height:1.9;margin:0}.layout{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:start}.panel{background:linear-gradient(145deg,#151f38ee,#111a2dee);border:1px solid #ffffff13;border-radius:25px;padding:25px;box-shadow:0 20px 70px #0003;backdrop-filter:blur(14px)}.panel h2{font-size:20px;margin:0 0 7px}.sub{color:#8f9bb9;font-size:13px;margin:0 0 20px}.field{display:flex;flex-direction:column;gap:8px;margin:14px 0}.field label{font-size:13px;color:#b6c0da}.input,select{width:100%;border:1px solid #ffffff1a;background:#0c1428;color:#f4f6ff;border-radius:13px;padding:14px 15px;font:inherit;outline:none}.input:focus,select:focus{border-color:#7888ff;box-shadow:0 0 0 3px #7888ff20}.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}.choice{border:1px solid #ffffff19;border-radius:14px;padding:13px;background:#0d162b;color:#c5cce0;text-align:right;cursor:pointer;font:inherit}.choice.active{border-color:#7888ff;background:#6978ff20;color:#fff}.choice small{display:block;color:#8491b1;font-size:11px;margin-top:3px}.btn{border:0;border-radius:14px;padding:14px 18px;font:inherit;font-weight:700;cursor:pointer;transition:.18s;display:inline-flex;align-items:center;justify-content:center;gap:8px}.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}.primary{width:100%;color:#071321;background:linear-gradient(100deg,#8b9aff,#50e1c7);box-shadow:0 9px 25px #4e8bdb30;margin-top:8px}.secondary{color:#e9edff;background:#ffffff10;border:1px solid #ffffff18}.joinrow{display:flex;gap:9px}.joinrow .input{min-width:0}.joinrow .btn{white-space:nowrap}.rooms-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}.count{color:#8e9bb9;font-size:12px}.roomlist{display:flex;flex-direction:column;gap:10px}.room{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid #ffffff12;background:#0d162a;border-radius:15px}.roomname{font-weight:600}.roommeta{font-size:12px;color:#8491b1;margin-top:3px}.room .btn{padding:9px 14px;font-size:13px}.empty{padding:26px 12px;text-align:center;color:#7f8ba9;border:1px dashed #ffffff20;border-radius:16px}.notice{min-height:24px;color:#ffca86;font-size:13px;margin-top:10px}.features{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;margin-top:32px;color:#8491ad;font-size:13px}.features span{display:flex;align-items:center;gap:7px}.hide{display:none!important}.game{max-width:720px;margin:auto}.gamehead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}.code{font-size:14px;color:#9da9c8}.code b{color:#6ce4d0;letter-spacing:2px}.teams{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0}.team{min-height:150px;border-radius:22px;border:1px solid #ffffff22;color:white;font:inherit;font-size:24px;font-weight:700;cursor:pointer}.a{background:linear-gradient(140deg,#347cf0,#2349a7)}.b{background:linear-gradient(140deg,#f05d76,#a72d55)}.buzz{width:100%;min-height:160px;background:linear-gradient(110deg,#13bda7,#47d6bd);color:#05251f;font-size:34px}.status{text-align:center;color:#aab6d3;min-height:30px;margin:15px 0}.scores{display:flex;justify-content:center;gap:30px;color:#cbd4ed}.players{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.player{font-size:12px;color:#b6c2dd;border:1px solid #ffffff17;padding:6px 10px;border-radius:99px}.back{color:#9ba8c8;text-decoration:none;font-size:13px}@media(max-width:760px){.layout{grid-template-columns:1fr}.top{margin-bottom:35px}.hero{margin-bottom:28px}.panel{padding:20px}}@media(max-width:440px){.wrap{width:calc(100% - 22px)}.choices{grid-template-columns:1fr 1fr}.joinrow{flex-direction:column}.teams{gap:9px}.team{min-height:120px;font-size:20px}}
+</style>
 </head>
-<body>
-<main>
-  <div class="card">
-    <h1>📢 نظام الجرس</h1>
-    <p>اختر فريقك، وكن الأسرع في الضغط!</p>
-    <div id="choose" class="teams">
-      <button id="teamA">الفريق A 🔵</button>
-      <button id="teamB">الفريق B 🔴</button>
-    </div>
-    <section id="game" hidden>
-      <h2 id="teamName"></h2>
-      <button id="buzz" disabled>اضغط!</button>
-    </section>
-    <div id="status" role="status" aria-live="polite">جارٍ الاتصال...</div>
-    <div class="score">
-      <span>🔵 A: <b id="scoreA">0</b></span>
-      <span>🔴 B: <b id="scoreB">0</b></span>
-    </div>
-    <p class="muted" id="connection">جارٍ الاتصال بالخادم...</p>
-  </div>
+<body><div class="wrap">
+<header class="top"><div class="brand"><div class="logo">⚡</div><span>BUZZER <span style="color:#7f8cff">ARENA</span></span></div><span class="pill">● لعب جماعي مباشر</span></header>
+<main id="home">
+<section class="hero"><span class="eyebrow"><i class="dot"></i> جهّز التحدي واجمع أصحابك</span><h1>من الأسرع؟<br><span class="grad">خلّ الحماس يبدأ</span></h1><p>أنشئ غرفة مسابقاتك، شارك الرابط، وتنافسوا لحظة بلحظة من أي جهاز.</p></section>
+<div class="layout">
+<section class="panel"><h2>أنشئ غرفة جديدة</h2><p class="sub">أنت الحكم وصاحب القرار في غرفتك.</p>
+<div class="field"><label for="roomName">اسم الغرفة</label><input class="input" id="roomName" maxlength="24" placeholder="مثلاً: تحدي الأصدقاء"></div>
+<div class="field"><label>نوع الغرفة</label><div class="choices"><button class="choice active" data-visibility="public">🌐 عامة<small>تظهر للجميع في القائمة</small></button><button class="choice" data-visibility="private">🔒 خاصة<small>بالرمز أو رابط الدعوة</small></button></div></div>
+<button class="btn primary" id="create">＋ إنشاء الغرفة</button><div class="notice" id="homeNotice"></div>
+<hr style="border:0;border-top:1px solid #ffffff12;margin:22px 0">
+<h2>عندك رمز دعوة؟</h2><p class="sub">اكتب الرمز وادخل مباشرة إلى أصحابك.</p><div class="joinrow"><input class="input" id="roomCode" maxlength="6" placeholder="مثال: A7K2PQ" style="text-transform:uppercase"><button class="btn secondary" id="joinCode">انضمام ←</button></div>
+</section>
+<section class="panel"><div class="rooms-head"><div><h2>الغرف العامة</h2><p class="sub" style="margin:5px 0 0">تحديات مفتوحة بانتظارك</p></div><span class="count" id="roomCount">0 غرفة</span></div><div class="roomlist" id="roomList"><div class="empty">جارٍ تحميل الغرف...</div></div><div class="notice" id="listNotice"></div></section>
+</div>
+<div class="features"><span>✦ بدون تحميل تطبيق</span><span>✦ يعمل على الجوال والكمبيوتر</span><span>✦ غرف مستقلة</span></div>
 </main>
+<main id="game" class="game hide">
+<div class="gamehead"><a class="back" href="/">← الرئيسية</a><span class="code">رمز الغرفة: <b id="gameCode"></b></span></div>
+<section class="panel" style="text-align:center"><span class="eyebrow"><i class="dot"></i> أنت داخل التحدي</span><h1 id="gameTitle" style="font-size:32px;margin:15px 0 3px">الغرفة</h1><p class="sub" id="gameSub">اختر فريقك وكن الأسرع</p>
+<div id="teamPick" class="teams"><button class="team a" data-team="A">الفريق A 🔵</button><button class="team b" data-team="B">الفريق B 🔴</button></div>
+<button class="btn buzz hide" id="buzz">اضغط الآن!</button><div class="status" id="gameStatus">جارٍ الاتصال...</div>
+<div class="scores"><span>🔵 A: <b id="scoreA">0</b></span><span>🔴 B: <b id="scoreB">0</b></span></div>
+<div class="players" id="players"></div><div class="notice" id="gameNotice"></div></section>
+</main>
+</div>
 <script src="/socket.io/socket.io.js"></script>
 <script>
-  const socket = io();
-  const choose = document.getElementById("choose");
-  const game = document.getElementById("game");
-  const buzz = document.getElementById("buzz");
-  const status = document.getElementById("status");
-  const connection = document.getElementById("connection");
-  let team = null;
-  let currentState = { locked: false, winner: null, scores: { A: 0, B: 0 } };
-
-  function selectTeam(value) {
-    team = value;
-    choose.hidden = true;
-    game.hidden = false;
-    document.getElementById("teamName").textContent = value === "A" ? "أنت مع الفريق A 🔵" : "أنت مع الفريق B 🔴";
-    render();
-  }
-  document.getElementById("teamA").addEventListener("click", () => selectTeam("A"));
-  document.getElementById("teamB").addEventListener("click", () => selectTeam("B"));
-  buzz.addEventListener("click", () => {
-    if (team && !currentState.locked) socket.emit("press", team);
-  });
-
-  function render() {
-    document.getElementById("scoreA").textContent = currentState.scores.A;
-    document.getElementById("scoreB").textContent = currentState.scores.B;
-    buzz.disabled = !team || currentState.locked;
-    if (!currentState.locked) {
-      status.textContent = team ? "استعد... اضغط عند معرفة الإجابة!" : "اختر فريقك للبدء.";
-    } else {
-      status.textContent = currentState.winner === team
-        ? "🎉 أنت الأسرع! فاز فريقك بالضغط الأول."
-        : "❌ سبقك الفريق الآخر!";
-    }
-  }
-
-  socket.on("connect", () => { connection.textContent = "متصل بالخادم"; render(); });
-  socket.on("disconnect", () => { connection.textContent = "انقطع الاتصال، جارٍ إعادة المحاولة..."; buzz.disabled = true; });
-  socket.on("state", (next) => { currentState = next; render(); });
-</script>
-</body>
-</html>
+const socket=io();const params=new URLSearchParams(location.search);const roomParam=params.get("room");let visibility="public",myTeam=null,roomState=null,joined=false;
+const $=id=>document.getElementById(id);
+document.querySelectorAll("[data-visibility]").forEach(btn=>btn.addEventListener("click",()=>{visibility=btn.dataset.visibility;document.querySelectorAll("[data-visibility]").forEach(x=>x.classList.toggle("active",x===btn));}));
+function showGame(){ $("home").classList.add("hide");$("game").classList.remove("hide"); }
+function enterRoom(code,name){$("gameStatus").textContent="جارٍ الانضمام...";socket.emit("room:join",{code,name});}
+$("create").onclick=()=>{ $("homeNotice").textContent="جارٍ إنشاء غرفتك...";socket.emit("room:create",{name:$("roomName").value,visibility});};
+$("joinCode").onclick=()=>{const code=$("roomCode").value.trim().toUpperCase();if(code.length!==6){$("homeNotice").textContent="أدخل رمزًا صحيحًا من 6 خانات.";return;}enterRoom(code,prompt("اكتب اسمك")||"لاعب");};
+$("roomCode").addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""));
+document.querySelectorAll("[data-team]").forEach(btn=>btn.onclick=()=>{myTeam=btn.dataset.team;socket.emit("team:select",myTeam);$("teamPick").classList.add("hide");$("buzz").classList.remove("hide");$("gameSub").textContent="أنت مع الفريق "+myTeam;});
+$("buzz").onclick=()=>{if(myTeam&&!roomState?.locked)socket.emit("press");};
+socket.on("rooms:list",rooms=>{const list=$("roomList");$("roomCount").textContent=rooms.length+" غرفة";if(!rooms.length){list.innerHTML='<div class="empty">ما فيه غرف عامة الآن.<br>كن أول من يبدأ التحدي!</div>';return;}list.replaceChildren(...rooms.map(room=>{const item=document.createElement("div");item.className="room";const info=document.createElement("div");const name=document.createElement("div");name.className="roomname";name.textContent=room.name;const meta=document.createElement("div");meta.className="roommeta";meta.textContent=room.players+" مشارك · "+room.code;info.append(name,meta);const button=document.createElement("button");button.className="btn secondary";button.textContent="دخول";button.onclick=()=>enterRoom(room.code,prompt("اكتب اسمك")||"لاعب");item.append(info,button);return item;}));});
+socket.on("room:created",data=>{localStorage.setItem("buzzer-owner-"+data.room.code,data.ownerToken);location.href="/master.html?room="+data.room.code;});
+socket.on("room:joined",data=>{joined=true;history.replaceState(null,"","/?room="+data.room.code);showGame();$("gameCode").textContent=data.room.code;$("gameTitle").textContent=data.room.name;roomState=data.room;const self=data.room.players.find(p=>p.id===socket.id);myTeam=self?.team||null;if(myTeam){$("teamPick").classList.add("hide");$("buzz").classList.remove("hide");$("gameSub").textContent="أنت مع الفريق "+myTeam;}renderRoom();});
+socket.on("room:state",state=>{if(!roomParam&& !joined)return;roomState=state;showGame();$("gameCode").textContent=state.code;$("gameTitle").textContent=state.name;renderRoom();});
+function renderRoom(){if(!roomState)return;const self=roomState.players.find(p=>p.id===socket.id);if(self?.team&&!myTeam){myTeam=self.team;$("teamPick").classList.add("hide");$("buzz").classList.remove("hide");$("gameSub").textContent="أنت مع الفريق "+myTeam;}$("scoreA").textContent=roomState.scores.A;$("scoreB").textContent=roomState.scores.B;$("gameStatus").textContent=roomState.locked?(roomState.winner===myTeam?"🎉 فريقك ضغط أولاً!":"سبقك الفريق الآخر!"):(myTeam?"استعد...":"اختر فريقك للبدء");$("buzz").disabled=roomState.locked;$("players").replaceChildren(...roomState.players.map(p=>{const el=document.createElement("span");el.className="player";el.textContent=(p.isOwner?"👑 ":"")+p.name+(p.team?" · "+p.team:"");return el;}));}
+socket.on("room:closed",message=>{$("gameNotice").textContent=message;$("buzz").disabled=true;});
+socket.on("app:error",message=>{$("homeNotice").textContent=message;$("gameNotice").textContent=message;$("gameStatus").textContent=message;});
+socket.on("connect",()=>{if(roomParam&&!joined)enterRoom(roomParam,prompt("اكتب اسمك للانضمام")||"لاعب");else if(!roomParam)$("listNotice").textContent="متصل وجاهز للعب";});
+socket.on("disconnect",()=>{$("gameStatus").textContent="انقطع الاتصال، نحاول إعادة الاتصال...";});
+</script></body></html>

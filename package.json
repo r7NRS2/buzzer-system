@@ -1,8 +1,8 @@
 {
   "name": "buzzer-system",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "private": false,
-  "description": "Arabic real-time team buzzer game with an authenticated judge panel",
+  "description": "Modern Arabic real-time multiplayer buzzer rooms",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -14,5 +14,6 @@
   "dependencies": {
     "express": "^4.21.2",
     "socket.io": "^4.8.1"
-  }
+  },
+  "homepage": "https://buzzer-system-r57i.onrender.com"
 }
