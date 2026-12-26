@@ -26,7 +26,6 @@ jobs:
 
       - name: Smoke-test server routes
         env:
-          ADMIN_PASSWORD: ci-test-password-at-least-12
           PORT: 3000
         run: |
           npm start > server.log 2>&1 &
@@ -43,6 +42,10 @@ jobs:
           grep -q '"status":"ok"' health.json
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/)" = "200"
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/master.html)" = "200"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/login)" = "200"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/account)" = "200"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/admin)" = "200"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/api/config)" = "503"
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/socket.io/socket.io.js)" = "200"
 
           for path in server.js package.json README.md render.yaml; do

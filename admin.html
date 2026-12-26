@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090e1d"><title>لوحة المالك | Buzzer Arena</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#f4f6ff;background:#090e1d}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 0%,#25336a,transparent 35%),#090e1d;min-height:100vh}.wrap{width:min(1120px,calc(100% - 30px));margin:auto;padding:28px 0 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:28px}.brand{font-size:20px;font-weight:800}.brand b{color:#7f91ff}.muted{color:#99a7c7;font-size:13px;line-height:1.8}.actions{display:flex;gap:8px}button{font:inherit;cursor:pointer;border:1px solid #ffffff22;border-radius:11px;background:#ffffff10;color:#edf0ff;padding:10px 14px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.card{border:1px solid #ffffff18;border-radius:18px;padding:19px;background:#131e37dd}.label{font-size:12px;color:#a6b3d0}.value{font-size:30px;font-weight:800;margin-top:12px}.section{margin-top:22px}.section h2{font-size:18px;margin:0 0 13px}.reviews{display:grid;grid-template-columns:1fr 1fr;gap:12px}.review{border:1px solid #ffffff17;background:#111b32;border-radius:15px;padding:16px}.reviewhead{display:flex;justify-content:space-between;gap:10px;font-size:13px}.tag{color:#91a0ff}.rating{color:#5ce0c7;font-weight:bold}.comment{color:#d9e0f4;line-height:1.8;margin:10px 0 0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.empty,.error{border:1px dashed #ffffff28;border-radius:14px;padding:22px;color:#aab6d3}.error{color:#ffd09b}.small{font-size:11px;color:#8290b1;margin-top:10px}.hide{display:none!important}@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.reviews{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}}@media(max-width:400px){.grid{grid-template-columns:1fr 1fr}.value{font-size:25px}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div><div class="brand">⚡ BUZZER <b>ARENA</b> / لوحة المالك</div><div class="muted" id="who">جارٍ التحقق من الصلاحية...</div></div><div class="actions"><button onclick="location.href='/'">الموقع</button><button id="logout">تسجيل الخروج</button></div></header>
+<div id="state" class="empty">جارٍ تحميل بيانات المنصة...</div>
+<section id="dashboard" class="hide">
+<div class="grid">
+<div class="card"><div class="label">إجمالي الحسابات</div><div class="value" id="accounts">—</div></div>
+<div class="card"><div class="label">النشطون خلال 7 أيام</div><div class="value" id="active">—</div></div>
+<div class="card"><div class="label">المباريات المسجلة</div><div class="value" id="matches">—</div></div>
+<div class="card"><div class="label">تقييمات الحكم</div><div class="value" id="judgeCount">—</div></div>
+<div class="card"><div class="label">متوسط تقييم الحكم</div><div class="value" id="judgeAvg">—</div></div>
+<div class="card"><div class="label">تقييمات المنصة</div><div class="value" id="platformCount">—</div></div>
+<div class="card"><div class="label">متوسط تقييم المنصة</div><div class="value" id="platformAvg">—</div></div>
+</div>
+<section class="section"><h2>آخر آراء اللاعبين والحكام</h2><div id="reviews" class="reviews"><div class="empty">لا توجد تقييمات بعد.</div></div></section>
+<p class="small">تعرض هذه الصفحة بيانات المالك فقط. التقييمات لا تظهر للعامة. الإحصاءات تبدأ بعد ربط قاعدة البيانات وتسجيل الأحداث من التطبيق.</p>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async()=>{
+const $=id=>document.getElementById(id),state=$("state");
+const number=v=>Number(v||0).toLocaleString("ar-SA");
+const date=v=>new Date(v).toLocaleString("ar-SA");
+let client;
+try{
+ const cfg=await fetch("/api/config",{cache:"no-store"}).then(r=>r.json());
+ if(!cfg.configured)throw new Error("لم يتم ربط Supabase في إعدادات الخادم.");
+ client=window.supabase.createClient(cfg.supabaseUrl,cfg.anonKey);
+ const {data,error}=await client.auth.getSession();if(error)throw error;
+ if(!data.session){location.href="/login";return;}
+ $("who").textContent="الحساب: "+(data.session.user.email||"مالك المنصة");
+ const response=await fetch("/api/admin/summary",{headers:{Authorization:"Bearer "+data.session.access_token},cache:"no-store"});
+ const result=await response.json();if(!response.ok)throw new Error(result.error||"تعذر التحقق من صلاحية المالك.");
+ const s=result.summary||{};
+ $("accounts").textContent=number(s.accounts);$("active").textContent=number(s.active_users_7d);
+ $("matches").textContent=number(s.matches);$("judgeCount").textContent=number(s.judge_reviews);
+ $("judgeAvg").textContent=s.average_judge_rating==null?"—":s.average_judge_rating+" / 5";
+ $("platformCount").textContent=number(s.platform_reviews);$("platformAvg").textContent=s.average_platform_rating==null?"—":s.average_platform_rating+" / 5";
+ const {data:reviews,error:reviewError}=await client.rpc("admin_recent_feedback");
+ if(reviewError)throw new Error("تم تحميل الإحصاءات، لكن تعذر تحميل الآراء. تأكد من تشغيل database/admin-feedback.sql.");
+ const list=$("reviews");list.replaceChildren();
+ if(!reviews||!reviews.length){list.innerHTML='<div class="empty">لا توجد تقييمات حتى الآن. ستظهر الآراء بعد انتهاء المباريات وإرسال التقييمات.</div>';}
+ else reviews.forEach(item=>{
+  const el=document.createElement("article");el.className="review";
+  const head=document.createElement("div");head.className="reviewhead";
+  const type=document.createElement("span");type.className="tag";type.textContent=item.kind==="judge"?"تقييم حكم":"تقييم المنصة";
+  const score=document.createElement("strong");score.className="rating";score.textContent=(item.rating??"—")+" / 5";
+  head.append(type,score);el.append(head);
+  const who=document.createElement("div");who.className="small";who.textContent=(item.participant||"مشارك")+" · "+date(item.created_at);el.append(who);
+  if(item.comment){const p=document.createElement("p");p.className="comment";p.textContent=item.comment;el.append(p);}
+  if(item.recommend!==undefined){const p=document.createElement("p");p.className="small";p.textContent=item.recommend?"يوصي بالمنصة":"لا يوصي بالمنصة";el.append(p);}
+  list.append(el);
+ });
+ $("dashboard").classList.remove("hide");state.classList.add("hide");
+}catch(e){state.className="error";state.textContent=e.message||"تعذر تحميل لوحة المالك.";}
+$("logout").onclick=async()=>{if(client)await client.auth.signOut();location.href="/login";};
+})();
+</script></body></html>

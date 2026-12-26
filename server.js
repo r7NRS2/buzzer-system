@@ -23,9 +23,68 @@ app.use((req, res, next) => {
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-  res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:; base-uri 'self'; frame-ancestors 'none'");
+  res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https: ws: wss:; img-src 'self' data: https:; base-uri 'self'; frame-ancestors 'none'");
   next();
 });
+
+
+async function getAuthenticatedSupabaseUser(req) {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const anonKey = process.env.SUPABASE_ANON_KEY;
+  const authorization = req.headers.authorization || "";
+  if (!supabaseUrl || !anonKey || !authorization.startsWith("Bearer ")) return null;
+
+  const response = await fetch(supabaseUrl.replace(/\/$/, "") + "/auth/v1/user", {
+    headers: { apikey: anonKey, Authorization: authorization }
+  });
+  if (!response.ok) return null;
+  return response.json();
+}
+
+app.get("/api/config", (_req, res) => {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const anonKey = process.env.SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !anonKey) {
+    return res.status(503).json({ configured: false, message: "لم يتم ربط خدمة الحسابات بعد." });
+  }
+  res.setHeader("Cache-Control", "no-store");
+  return res.json({ configured: true, supabaseUrl, anonKey });
+});
+
+app.get("/api/admin/summary", async (req, res) => {
+  try {
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const anonKey = process.env.SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !anonKey) {
+      return res.status(503).json({ error: "خدمة الحسابات غير مربوطة بعد." });
+    }
+    const user = await getAuthenticatedSupabaseUser(req);
+    if (!user || !user.id) return res.status(401).json({ error: "سجّل الدخول أولاً." });
+
+    const response = await fetch(supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/admin_dashboard_summary", {
+      method: "POST",
+      headers: {
+        apikey: anonKey,
+        Authorization: req.headers.authorization,
+        "Content-Type": "application/json"
+      },
+      body: "{}"
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (response.status === 401 || response.status === 403) {
+      return res.status(403).json({ error: "هذه الصفحة مخصصة لمالك المنصة فقط." });
+    }
+    if (!response.ok) return res.status(502).json({ error: "تعذر تحميل إحصاءات لوحة المالك." });
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({ user: { id: user.id, email: user.email }, summary: payload });
+  } catch (_error) {
+    return res.status(500).json({ error: "حدث خطأ أثناء تحميل لوحة المالك." });
+  }
+});
+
+app.get("/account", (_req, res) => res.sendFile(__dirname + "/account.html"));
+app.get("/login", (_req, res) => res.sendFile(__dirname + "/auth.html"));
+app.get("/admin", (_req, res) => res.sendFile(__dirname + "/admin.html"));
 
 app.get("/", (_req, res) => res.sendFile(__dirname + "/client.html"));
 app.get("/master.html", (_req, res) => res.sendFile(__dirname + "/master.html"));

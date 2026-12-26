@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node scripts/check-schema.js"
+    "check": "node --check server.js && node scripts/check-schema.js && node scripts/check-auth-integration.js"
   },
   "engines": {
     "node": ">=20"
