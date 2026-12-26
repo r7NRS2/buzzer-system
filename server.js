@@ -44,9 +44,9 @@ function digest(value) {
   return crypto.createHash("sha256").update(value, "utf8").digest();
 }
 
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string") return false;
-  return crypto.timingSafeEqual(digest(a), digest(b));
+function safeEqualHash(value, expectedHash) {
+  if (typeof value !== "string" || !Buffer.isBuffer(expectedHash)) return false;
+  return crypto.timingSafeEqual(digest(value), expectedHash);
 }
 
 function makeCode() {
@@ -99,7 +99,7 @@ function getRoom(socket) {
 }
 
 function isOwner(socket, room, token) {
-  return !!room && socket.data.roomCode === room.code && safeEqual(token, room.ownerToken);
+  return !!room && socket.data.roomCode === room.code && safeEqualHash(token, room.ownerTokenHash);
 }
 
 function emitError(socket, message) {
@@ -116,6 +116,7 @@ function removePlayer(socket) {
 }
 
 io.on("connection", (socket) => {
+  socket.data.joinFailures = 0;
   socket.emit("rooms:list", listPublicRooms());
 
   socket.on("rooms:list", () => socket.emit("rooms:list", listPublicRooms()));
@@ -130,7 +131,6 @@ io.on("connection", (socket) => {
       name: cleanName(payload.name, "غرفة جديدة"),
       visibility: payload.visibility === "private" ? "private" : "public",
       ownerTokenHash: digest(ownerToken),
-      ownerToken,
       createdAt: Date.now(),
       updatedAt: Date.now(),
       locked: false,
@@ -150,7 +150,13 @@ io.on("connection", (socket) => {
   socket.on("room:join", (payload = {}) => {
     const code = typeof payload.code === "string" ? payload.code.trim().toUpperCase() : "";
     const room = rooms.get(code);
-    if (!room) return emitError(socket, "الغرفة غير موجودة أو انتهت صلاحيتها.");
+    if (!room) {
+      socket.data.joinFailures += 1;
+      emitError(socket, "الغرفة غير موجودة أو انتهت صلاحيتها.");
+      if (socket.data.joinFailures >= 8) socket.disconnect(true);
+      return;
+    }
+    socket.data.joinFailures = 0;
     removePlayer(socket);
     socket.join(code);
     socket.data.roomCode = code;
@@ -167,7 +173,7 @@ io.on("connection", (socket) => {
   socket.on("room:reconnect-owner", (payload = {}) => {
     const code = typeof payload.code === "string" ? payload.code.trim().toUpperCase() : "";
     const room = rooms.get(code);
-    if (!room || !safeEqual(payload.ownerToken, room.ownerToken)) return emitError(socket, "تعذر استعادة صلاحية مالك الغرفة.");
+    if (!room || !safeEqualHash(payload.ownerToken, room.ownerTokenHash)) return emitError(socket, "تعذر استعادة صلاحية مالك الغرفة.");
     removePlayer(socket);
     socket.join(code);
     socket.data.roomCode = code;
