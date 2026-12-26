@@ -82,6 +82,43 @@ app.get("/api/admin/summary", async (req, res) => {
   }
 });
 
+
+app.get("/api/admin/live", async (req, res) => {
+  try {
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const anonKey = process.env.SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !anonKey) return res.status(503).json({ error: "خدمة الحسابات غير مربوطة بعد." });
+    const user = await getAuthenticatedSupabaseUser(req);
+    if (!user || !user.id) return res.status(401).json({ error: "سجّل الدخول أولاً." });
+
+    const permission = await fetch(supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/is_platform_admin", {
+      method: "POST",
+      headers: { apikey: anonKey, Authorization: req.headers.authorization, "Content-Type": "application/json" },
+      body: "{}"
+    });
+    if (!permission.ok || await permission.json().catch(() => false) !== true) {
+      return res.status(403).json({ error: "هذه البيانات مخصصة لمالك المنصة فقط." });
+    }
+
+    const activeRooms = [...rooms.values()].map((room) => ({
+      code: room.code, name: room.name, visibility: room.visibility,
+      players: [...room.players.values()].filter((player) => !player.isOwner).map(({ name, team }) => ({ name, team })),
+      judges: [...room.players.values()].filter((player) => player.isOwner).length,
+      scores: { ...room.scores }, locked: room.locked, winner: room.winner,
+      createdAt: room.createdAt, updatedAt: room.updatedAt
+    }));
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({
+      connectedSockets: io.engine.clientsCount,
+      activeRooms: activeRooms.length,
+      playersInRooms: activeRooms.reduce((total, room) => total + room.players.length, 0),
+      rooms: activeRooms
+    });
+  } catch (_error) {
+    return res.status(500).json({ error: "تعذر تحميل المراقبة المباشرة." });
+  }
+});
+
 app.get("/account", (_req, res) => res.sendFile(__dirname + "/account.html"));
 app.get("/login", (_req, res) => res.sendFile(__dirname + "/auth.html"));
 app.get("/admin", (_req, res) => res.sendFile(__dirname + "/admin.html"));
