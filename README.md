@@ -82,6 +82,7 @@ npm start
 ## الحسابات ولوحة المالك
 
 - صفحة الحسابات: `/login` — تسجيل البريد وكلمة المرور، وتسجيل Google بعد إعداد OAuth في Supabase.
+- صفحة حساب اللاعب: `/account` — عرض البريد وتسجيل الخروج.
 - لوحة المالك: `/admin` — إحصاءات المنصة وآخر التعليقات، محمية بصلاحية `platform_admins` في قاعدة البيانات.
 - يمكن للجميع مواصلة اللعب كضيف من الصفحة الرئيسية.
 - يلزم إعداد Supabase وتشغيل `database/schema.sql` ثم `database/admin-feedback.sql` وإضافة `SUPABASE_URL` و`SUPABASE_ANON_KEY` إلى Render.
