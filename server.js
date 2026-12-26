@@ -82,6 +82,7 @@ app.get("/api/admin/summary", async (req, res) => {
   }
 });
 
+app.get("/account", (_req, res) => res.sendFile(__dirname + "/account.html"));
 app.get("/login", (_req, res) => res.sendFile(__dirname + "/auth.html"));
 app.get("/admin", (_req, res) => res.sendFile(__dirname + "/admin.html"));
 
