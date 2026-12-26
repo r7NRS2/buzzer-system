@@ -1,6 +1,13 @@
 # Buzzer Arena | نظام الجرس
 
+<pre align="center">
+  <a href="https://buzzer-system-r57i.onrender.com"><strong>🌐 افتح الموقع وجربه الآن</strong></a>
+</pre>
+
+**الموقع المباشر:** https://buzzer-system-r57i.onrender.com
+
 منصة عربية خفيفة لإنشاء غرف مسابقات مباشرة بين فريقين. أنشئ غرفة عامة تظهر في قائمة الغرف، أو غرفة خاصة لا يدخلها الآخرون إلا برمز الدعوة أو الرابط.
+
 
 ## المزايا الحالية
 
