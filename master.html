@@ -1,98 +1,119 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>لوحة التحكم</title>
-<script src="/socket.io/socket.io.js"></script>
-<style>
-body { text-align:center; background:#222; color:white; font-family:'Tahoma'; }
-h1 { margin-top:30px; font-size:48px; }
-input { width:70%; padding:15px; font-size:25px; border-radius:12px; border:none; margin-top:20px; }
-button { margin:12px; padding:18px; font-size:28px; border-radius:15px; border:none; color:white; }
-#loginBtn { background:#27ae60; width:70%; }
-#reset { background:#444; width:60%; }
-#mystery { background:#9b59b6; width:70%; }
-.scoreBox { font-size:35px; margin-top:20px; }
-#winner { font-size:45px; margin:20px 0; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>لوحة الحكم</title>
+  <style>
+    :root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#101827;color:#f8fafc}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;padding:24px;background:radial-gradient(circle at top,#24364d,#101827 60%)}
+    main{width:min(100%,760px);margin:auto}
+    h1{text-align:center;font-size:clamp(2rem,6vw,3rem)}
+    .card{background:#182538;border:1px solid #334155;border-radius:22px;padding:22px;margin:18px 0}
+    input,button{font:inherit;border-radius:13px;padding:14px;border:0}
+    input{width:100%;background:#0f172a;color:white;border:1px solid #475569;margin:10px 0}
+    button{cursor:pointer;color:white;font-weight:bold;background:#334155;margin:5px}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .primary{background:#0f9d78;width:100%}
+    .danger{background:#b42335}.purple{background:#7c3aed}
+    .row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+    .score{font-size:1.4rem;margin:14px}
+    .score button{min-width:54px}
+    #panel[hidden],#login[hidden]{display:none}
+    #message{min-height:1.5em;color:#fbbf24;text-align:center}
+    #winner,#prize{text-align:center;font-size:1.35rem;min-height:1.8em}
+  </style>
 </head>
 <body>
-<div id="login">
-  <h1>🔐 دخول الحكم</h1>
-  <input id="password" type="password" placeholder="كلمة السر">
-  <br>
-  <button id="loginBtn" onclick="login()">دخول</button>
-  <div id="error" style="color:#e74c3c; font-size:25px; margin-top:15px;"></div>
-</div>
-<div id="panel" style="display:none;">
-<h1>🛠 لوحة التحكم</h1>
-<div id="winner"></div>
-<button id="reset" onclick="resetGame()">🔄 إعادة الجولة</button>
-<h2>🎁 المستري بوكس</h2>
-<button id="mystery" onclick="openMystery()">افتح الصندوق</button>
-<div id="mysteryResult" style="font-size:38px; margin-top:20px; color:gold;"></div>
-<h2>📊 النقاط</h2>
-<div class="scoreBox">
-    فريق A: <span id="scoreA">0</span>
-    <button style="background:#1E90FF;" onclick="add('A')">+</button>
-    <button style="background:#1E90FF;" onclick="removePoint('A')">-</button>
-</div>
-<div class="scoreBox">
-    فريق B: <span id="scoreB">0</span>
-    <button style="background:#FF3030;" onclick="add('B')">+</button>
-    <button style="background:#FF3030;" onclick="removePoint('B')">-</button>
-</div>
-</div>
+<main>
+  <h1>🛠 لوحة تحكم الحكم</h1>
+  <section id="login" class="card">
+    <h2>🔐 دخول الحكم</h2>
+    <label for="password">كلمة مرور الحكم</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور">
+    <button id="loginBtn" class="primary">دخول</button>
+    <p id="message" role="status" aria-live="polite"></p>
+  </section>
+  <section id="panel" hidden>
+    <div class="card">
+      <h2>حالة الجولة</h2>
+      <div id="winner" aria-live="polite">لم يبدأ الضغط بعد.</div>
+      <div class="row"><button id="reset" class="danger">🔄 إعادة الجولة</button></div>
+    </div>
+    <div class="card">
+      <h2>🎁 الصندوق الغامض</h2>
+      <div class="row"><button id="mystery" class="purple">افتح الصندوق</button></div>
+      <div id="prize" aria-live="polite"></div>
+    </div>
+    <div class="card">
+      <h2>📊 النقاط</h2>
+      <div class="row score">🔵 الفريق A: <b id="scoreA">0</b>
+        <button data-team="A" data-action="add">+</button><button data-team="A" data-action="remove">−</button>
+      </div>
+      <div class="row score">🔴 الفريق B: <b id="scoreB">0</b>
+        <button data-team="B" data-action="add">+</button><button data-team="B" data-action="remove">−</button>
+      </div>
+    </div>
+  </section>
+  <p id="connection" style="text-align:center;color:#94a3b8">جارٍ الاتصال...</p>
+</main>
+<script src="/socket.io/socket.io.js"></script>
 <script>
-let socket = io();
-const PASSWORD = "1212";
+  const socket = io();
+  const login = document.getElementById("login");
+  const panel = document.getElementById("panel");
+  const password = document.getElementById("password");
+  const message = document.getElementById("message");
+  let authenticated = false;
 
-function login(){
-  let pass = document.getElementById("password").value;
-  if (pass === PASSWORD){
-    document.getElementById("login").style.display = "none";
-    document.getElementById("panel").style.display = "block";
-  } else {
-    document.getElementById("error").innerText = "❌ كلمة السر خاطئة";
+  document.getElementById("loginBtn").addEventListener("click", submitLogin);
+  password.addEventListener("keydown", (event) => { if (event.key === "Enter") submitLogin(); });
+
+  function submitLogin() {
+    if (!socket.connected) { message.textContent = "انتظر حتى يتصل الخادم."; return; }
+    message.textContent = "جارٍ التحقق...";
+    socket.emit("admin:login", { password: password.value });
   }
-}
 
-let prizes = [
-  "🎁 دبل النقاط",
-  "🎁 خصم نقطة",
-  "🎁 إضافة نقطة",
-  "🎁 سؤال خاص",
-  "🎁 تجميد الخصم",
-  "🎁 جولة إضافية",
-  "🎁 بطاقة إنقاذ"
-];
+  socket.on("admin:login-result", (result) => {
+    message.textContent = result.message || "";
+    if (result.ok) {
+      authenticated = true;
+      login.hidden = true;
+      panel.hidden = false;
+      password.value = "";
+    }
+  });
 
-socket.on("winner", (team)=>{
-    document.getElementById("winner").innerHTML =
-        (team === "A") ? "🔵 فريق A ضغط أول!" : "🔴 فريق B ضغط أول!";
-});
+  socket.on("action:error", (text) => { message.textContent = text; });
+  socket.on("connect", () => { document.getElementById("connection").textContent = "متصل بالخادم"; });
+  socket.on("disconnect", () => {
+    authenticated = false;
+    panel.hidden = true;
+    login.hidden = false;
+    message.textContent = "انقطع الاتصال. سجّل الدخول مجددًا بعد عودة الاتصال.";
+    document.getElementById("connection").textContent = "انقطع الاتصال...";
+  });
 
-socket.on("resetAll", ()=>{
-    document.getElementById("winner").innerHTML = "";
-    document.getElementById("mysteryResult").innerHTML = "";
-});
+  socket.on("state", (state) => {
+    document.getElementById("scoreA").textContent = state.scores.A;
+    document.getElementById("scoreB").textContent = state.scores.B;
+    document.getElementById("winner").textContent = state.winner
+      ? (state.winner === "A" ? "🔵 الفريق A ضغط أولًا!" : "🔴 الفريق B ضغط أولًا!")
+      : "لم يبدأ الضغط بعد.";
+    document.getElementById("prize").textContent = state.mysteryResult || "";
+  });
 
-socket.on("mysteryResult", (p)=>{
-    document.getElementById("mysteryResult").innerHTML = p;
-});
-
-socket.on("scoreUpdate", (d)=>{
-    document.getElementById("scoreA").innerHTML = d.A;
-    document.getElementById("scoreB").innerHTML = d.B;
-});
-
-function resetGame(){ socket.emit("reset"); }
-function openMystery(){
-    let prize = prizes[Math.floor(Math.random()*prizes.length)];
-    socket.emit("mystery", prize);
-}
-function add(team){ socket.emit("addPoint", team); }
-function removePoint(team){ socket.emit("removePoint", team); }
+  document.getElementById("reset").addEventListener("click", () => { if (authenticated) socket.emit("reset"); });
+  document.getElementById("mystery").addEventListener("click", () => { if (authenticated) socket.emit("mystery"); });
+  document.querySelectorAll("[data-team]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (!authenticated) return;
+      socket.emit(button.dataset.action === "add" ? "addPoint" : "removePoint", button.dataset.team);
+    });
+  });
 </script>
 </body>
 </html>
