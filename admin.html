@@ -17,6 +17,16 @@
 <div class="card"><div class="label">تقييمات المنصة</div><div class="value" id="platformCount">—</div></div>
 <div class="card"><div class="label">متوسط تقييم المنصة</div><div class="value" id="platformAvg">—</div></div>
 </div>
+<section class="section">
+<h2>المراقبة المباشرة</h2>
+<div class="grid">
+<div class="card"><div class="label">اتصالات Socket.IO الحالية</div><div class="value" id="liveSockets">—</div></div>
+<div class="card"><div class="label">اللاعبون داخل الغرف</div><div class="value" id="livePlayers">—</div></div>
+<div class="card"><div class="label">الغرف النشطة</div><div class="value" id="liveRooms">—</div></div>
+</div>
+<div id="liveUpdated" class="small">بانتظار أول تحديث...</div>
+<div id="liveRoomList" class="reviews"><div class="empty">جارٍ تحميل الغرف...</div></div>
+</section>
 <section class="section"><h2>آخر آراء اللاعبين والحكام</h2><div id="reviews" class="reviews"><div class="empty">لا توجد تقييمات بعد.</div></div></section>
 <p class="small">تعرض هذه الصفحة بيانات المالك فقط. التقييمات لا تظهر للعامة. الإحصاءات تبدأ بعد ربط قاعدة البيانات وتسجيل الأحداث من التطبيق.</p>
 </section>
@@ -57,6 +67,34 @@ try{
   if(item.recommend!==undefined){const p=document.createElement("p");p.className="small";p.textContent=item.recommend?"يوصي بالمنصة":"لا يوصي بالمنصة";el.append(p);}
   list.append(el);
  });
+
+ const liveList=$("liveRoomList");
+ const loadLive=async()=>{
+  try{
+   const liveResponse=await fetch("/api/admin/live",{headers:{Authorization:"Bearer "+data.session.access_token},cache:"no-store"});
+   const live=await liveResponse.json();if(!liveResponse.ok)throw new Error(live.error||"تعذر تحديث المراقبة.");
+   $("liveSockets").textContent=number(live.connectedSockets);
+   $("livePlayers").textContent=number(live.playersInRooms);
+   $("liveRooms").textContent=number(live.activeRooms);
+   $("liveUpdated").textContent="آخر تحديث: "+new Date().toLocaleTimeString("ar-SA");
+   liveList.replaceChildren();
+   if(!live.rooms.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="لا توجد غرف نشطة حاليًا.";liveList.append(empty);}
+   live.rooms.forEach(room=>{
+    const card=document.createElement("article");card.className="review";
+    const title=document.createElement("div");title.className="reviewhead";
+    const name=document.createElement("strong");name.textContent=room.name+" · "+room.code;
+    const status=document.createElement("span");status.className="tag";status.textContent=room.visibility==="private"?"خاصة":"عامة";
+    title.append(name,status);card.append(title);
+    const details=document.createElement("p");details.className="comment";
+    details.textContent="اللاعبون: "+room.players.length+" · الحكام: "+room.judges+" · النتيجة: "+room.scores.A+" - "+room.scores.B+" · "+(room.locked?"تم الضغط أولًا":"بانتظار الضغط");
+    card.append(details);
+    if(room.players.length){const people=document.createElement("p");people.className="small";people.textContent=room.players.map(p=>p.name+(p.team?" (الفريق "+p.team+")":"")).join("، ");card.append(people);}
+    liveList.append(card);
+   });
+  }catch(error){$("liveUpdated").textContent=error.message||"تعذر تحديث المراقبة المباشرة.";}
+ };
+ await loadLive();
+ setInterval(loadLive,5000);
  $("dashboard").classList.remove("hide");state.classList.add("hide");
 }catch(e){state.className="error";state.textContent=e.message||"تعذر تحميل لوحة المالك.";}
 $("logout").onclick=async()=>{if(client)await client.auth.signOut();location.href="/login";};
