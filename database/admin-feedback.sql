@@ -12,35 +12,38 @@ begin
   end if;
 
   return coalesce((
-    select jsonb_agg(item order by created_at desc)
+    select jsonb_agg(recent.item order by recent.created_at desc)
     from (
-      select jsonb_build_object(
-        'kind', 'judge',
-        'match_id', r.match_id,
-        'participant', p.display_name,
-        'rating', round((r.fairness + r.responsiveness + r.match_management + r.respectfulness)::numeric / 4, 2),
-        'comment', r.comment,
-        'created_at', r.created_at
-      ) as item, r.created_at
-      from public.judge_reviews r
-      join public.match_participants p on p.id = r.reviewer_participant_id
+      select all_reviews.item, all_reviews.created_at
+      from (
+        select jsonb_build_object(
+          'kind', 'judge',
+          'match_id', r.match_id,
+          'participant', p.display_name,
+          'rating', round((r.fairness + r.responsiveness + r.match_management + r.respectfulness)::numeric / 4, 2),
+          'comment', r.comment,
+          'created_at', r.created_at
+        ) as item, r.created_at
+        from public.judge_reviews r
+        join public.match_participants p on p.id = r.reviewer_participant_id
 
-      union all
+        union all
 
-      select jsonb_build_object(
-        'kind', 'platform',
-        'match_id', r.match_id,
-        'participant', p.display_name,
-        'rating', round((r.usability + r.performance + r.design + r.fun)::numeric / 4, 2),
-        'recommend', r.recommend,
-        'comment', r.comment,
-        'created_at', r.created_at
-      ) as item, r.created_at
-      from public.platform_reviews r
-      join public.match_participants p on p.id = r.participant_id
+        select jsonb_build_object(
+          'kind', 'platform',
+          'match_id', r.match_id,
+          'participant', p.display_name,
+          'rating', round((r.usability + r.performance + r.design + r.fun)::numeric / 4, 2),
+          'recommend', r.recommend,
+          'comment', r.comment,
+          'created_at', r.created_at
+        ) as item, r.created_at
+        from public.platform_reviews r
+        join public.match_participants p on p.id = r.participant_id
+      ) all_reviews
+      order by all_reviews.created_at desc
+      limit 50
     ) recent
-    order by created_at desc
-    limit 50
   ), '[]'::jsonb);
 end;
 $$;
