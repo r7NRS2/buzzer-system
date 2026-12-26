@@ -9,7 +9,7 @@
 </style>
 </head>
 <body><div class="wrap">
-<header class="top"><div class="brand"><div class="logo">⚡</div><span>BUZZER <span style="color:#7f8cff">ARENA</span></span></div><div style="display:flex;align-items:center;gap:10px"><a href="/login" class="pill" style="text-decoration:none;color:#dce3ff">حسابي / تسجيل الدخول</a><span class="pill">● لعب جماعي مباشر</span></div></header>
+<header class="top"><div class="brand"><div class="logo">⚡</div><span>BUZZER <span style="color:#7f8cff">ARENA</span></span></div><div style="display:flex;align-items:center;gap:10px"><a id="accountLink" href="/login" class="pill" style="text-decoration:none;color:#dce3ff">حسابي / تسجيل الدخول</a><span class="pill">● لعب جماعي مباشر</span></div></header>
 <main id="home">
 <section class="hero"><span class="eyebrow"><i class="dot"></i> جهّز التحدي واجمع أصحابك</span><h1>من الأسرع؟<br><span class="grad">خلّ الحماس يبدأ</span></h1><p>أنشئ غرفة مسابقاتك، شارك الرابط، وتنافسوا لحظة بلحظة من أي جهاز.</p></section>
 <div class="layout">
@@ -34,10 +34,12 @@
 </main>
 <div id="resultOverlay" class="result-overlay hide" role="status" aria-live="assertive"><div id="resultCard" class="result-card"><div class="result-icon" id="resultIcon">⚡</div><h2 id="resultTitle"></h2><p id="resultSubtitle"></p></div></div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const socket=io();const params=new URLSearchParams(location.search);const roomParam=params.get("room");let visibility="public",myTeam=null,roomState=null,joined=false;
 const $=id=>document.getElementById(id);
+(async()=>{try{const cfg=await fetch("/api/config",{cache:"no-store"}).then(r=>r.json());if(!cfg.configured||!window.supabase)return;const authClient=window.supabase.createClient(cfg.supabaseUrl,cfg.anonKey);const {data}=await authClient.auth.getSession();if(data.session){const link=$("accountLink");link.href="/account";link.textContent="حسابي";}}catch(_error){}})();
 document.querySelectorAll("[data-visibility]").forEach(btn=>btn.addEventListener("click",()=>{visibility=btn.dataset.visibility;document.querySelectorAll("[data-visibility]").forEach(x=>x.classList.toggle("active",x===btn));}));
 function showGame(){ $("home").classList.add("hide");$("game").classList.remove("hide"); }
 function enterRoom(code,name){$("gameStatus").textContent="جارٍ الانضمام...";socket.emit("room:join",{code,name});}
