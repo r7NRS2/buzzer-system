@@ -1,6 +1,5 @@
 "use strict";
 
-const path = require("path");
 const crypto = require("crypto");
 const express = require("express");
 const http = require("http");
@@ -33,12 +32,10 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.static(path.join(__dirname), {
-  index: "client.html",
-  dotfiles: "deny",
-  etag: true
-}));
-
+// Expose only the two intended HTML pages. Do not publish server.js,
+ // package files, documentation, or deployment configuration as static assets.
+app.get("/", (_req, res) => res.sendFile(__dirname + "/client.html"));
+app.get("/master.html", (_req, res) => res.sendFile(__dirname + "/master.html"));
 app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
 
 const state = {
@@ -76,12 +73,22 @@ function requireAdmin(socket, eventName) {
 io.on("connection", (socket) => {
   socket.emit("state", state);
 
+  socket.data.loginFailures = 0;
   socket.on("admin:login", (payload = {}) => {
-    const candidate = typeof payload.password === "string" ? payload.password : "";
+    if (socket.data.loginFailures >= 5) {
+      socket.emit("admin:login-result", { ok: false, message: "محاولات كثيرة. أعد الاتصال وحاول لاحقًا." });
+      socket.disconnect(true);
+      return;
+    }
+
+    const candidate = typeof payload.password === "string" && payload.password.length <= 256
+      ? payload.password
+      : "";
     const candidateDigest = passwordDigest(candidate);
     const valid = crypto.timingSafeEqual(candidateDigest, passwordDigest(ADMIN_PASSWORD));
 
     if (!valid) {
+      socket.data.loginFailures += 1;
       socket.emit("admin:login-result", { ok: false, message: "كلمة المرور غير صحيحة." });
       return;
     }
