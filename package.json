@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node scripts/check-schema.js && node scripts/check-auth-integration.js"
+    "check": "node --check server.js && node scripts/check-schema.js && node scripts/check-auth-integration.js && node scripts/check-round-timing.js"
   },
   "engines": {
     "node": ">=20"
@@ -15,5 +15,8 @@
     "express": "^4.21.2",
     "socket.io": "^4.8.1"
   },
-  "homepage": "https://buzzer-system-r57i.onrender.com"
+  "homepage": "https://buzzer-system-r57i.onrender.com",
+  "devDependencies": {
+    "socket.io-client": "^4.8.1"
+  }
 }

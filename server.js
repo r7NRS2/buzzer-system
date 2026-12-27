@@ -8,6 +8,8 @@ const { Server } = require("socket.io");
 const PORT = Number(process.env.PORT) || 3000;
 const ROOM_TTL_MS = 3 * 60 * 60 * 1000;
 const MAX_ROOMS = 100;
+const FIRST_TEAM_LOCK_MS = 5_000;
+const OPPONENT_WINDOW_MS = 10_000;
 
 const app = express();
 const server = http.createServer(app);
@@ -105,6 +107,7 @@ app.get("/api/admin/live", async (req, res) => {
       players: [...room.players.values()].filter((player) => !player.isOwner).map(({ name, team }) => ({ name, team })),
       judges: [...room.players.values()].filter((player) => player.isOwner).length,
       scores: { ...room.scores }, locked: room.locked, winner: room.winner,
+      roundPhase: room.roundPhase, roundAllowedTeam: room.roundAllowedTeam, roundEndsAt: room.roundEndsAt,
       createdAt: room.createdAt, updatedAt: room.updatedAt
     }));
     res.setHeader("Cache-Control", "no-store");
@@ -171,10 +174,53 @@ function roomState(room) {
     visibility: room.visibility,
     locked: room.locked,
     winner: room.winner,
+    roundPhase: room.roundPhase,
+    roundFirstTeam: room.roundFirstTeam,
+    roundAllowedTeam: room.roundAllowedTeam,
+    roundEndsAt: room.roundEndsAt,
     scores: { ...room.scores },
     mysteryResult: room.mysteryResult,
     players: [...room.players.values()].map(({ id, name, team, isOwner }) => ({ id, name, team, isOwner }))
   };
+}
+
+function clearRoundTimer(room) {
+  if (room.roundTimer) clearTimeout(room.roundTimer);
+  room.roundTimer = null;
+}
+
+function startBuzzerCycle(room, firstTeam) {
+  clearRoundTimer(room);
+  room.winner = firstTeam;
+  room.roundFirstTeam = firstTeam;
+  room.roundAllowedTeam = null;
+  room.roundPhase = "cooldown";
+  room.roundEndsAt = Date.now() + FIRST_TEAM_LOCK_MS;
+  room.locked = true;
+  publishRoom(room);
+
+  room.roundTimer = setTimeout(() => {
+    if (rooms.get(room.code) !== room || room.roundPhase !== "cooldown") return;
+    room.roundPhase = "opponent";
+    room.roundAllowedTeam = firstTeam === "A" ? "B" : "A";
+    room.roundEndsAt = Date.now() + OPPONENT_WINDOW_MS;
+    room.locked = false;
+    publishRoom(room);
+
+    room.roundTimer = setTimeout(() => {
+      if (rooms.get(room.code) !== room || room.roundPhase !== "opponent") return;
+      room.roundPhase = "open";
+      room.roundFirstTeam = null;
+      room.roundAllowedTeam = null;
+      room.roundEndsAt = null;
+      room.winner = null;
+      room.locked = false;
+      room.roundTimer = null;
+      publishRoom(room);
+    }, OPPONENT_WINDOW_MS);
+    room.roundTimer.unref?.();
+  }, FIRST_TEAM_LOCK_MS);
+  room.roundTimer.unref?.();
 }
 
 function publishRoom(room) {
@@ -231,6 +277,11 @@ io.on("connection", (socket) => {
       updatedAt: Date.now(),
       locked: false,
       winner: null,
+      roundPhase: "open",
+      roundFirstTeam: null,
+      roundAllowedTeam: null,
+      roundEndsAt: null,
+      roundTimer: null,
       scores: { A: 0, B: 0 },
       mysteryResult: null,
       players: new Map()
@@ -289,10 +340,11 @@ io.on("connection", (socket) => {
   socket.on("press", () => {
     const room = getRoom(socket);
     const player = room && room.players.get(socket.id);
-    if (!room || !player || player.isOwner || !player.team || room.locked) return;
-    room.locked = true;
-    room.winner = player.team;
-    publishRoom(room);
+    if (!room || !player || player.isOwner || !player.team) return;
+    if (room.roundPhase === "cooldown") return;
+    if (room.roundPhase === "opponent" && player.team !== room.roundAllowedTeam) return;
+    if (room.roundPhase !== "open" && room.roundPhase !== "opponent") return;
+    startBuzzerCycle(room, player.team);
   });
 
   socket.on("owner:action", (payload = {}) => {
@@ -300,8 +352,13 @@ io.on("connection", (socket) => {
     if (!room || !isOwner(socket, room, payload.ownerToken)) return emitError(socket, "هذه العملية متاحة لصاحب الغرفة فقط.");
     switch (payload.action) {
       case "reset":
+        clearRoundTimer(room);
         room.locked = false;
         room.winner = null;
+        room.roundPhase = "open";
+        room.roundFirstTeam = null;
+        room.roundAllowedTeam = null;
+        room.roundEndsAt = null;
         room.mysteryResult = null;
         break;
       case "mystery":
@@ -317,6 +374,7 @@ io.on("connection", (socket) => {
         break;
       }
       case "close":
+        clearRoundTimer(room);
         io.to(room.code).emit("room:closed", "أغلق صاحب الغرفة هذه الجلسة.");
         rooms.delete(room.code);
         io.emit("rooms:list", listPublicRooms());
@@ -339,6 +397,7 @@ setInterval(() => {
   const now = Date.now();
   for (const [code, room] of rooms) {
     if (now - room.updatedAt > ROOM_TTL_MS) {
+      clearRoundTimer(room);
       io.to(code).emit("room:closed", "انتهت صلاحية الغرفة بسبب عدم النشاط.");
       rooms.delete(code);
     }
