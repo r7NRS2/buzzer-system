@@ -26,6 +26,23 @@ app.use("/api", createRateLimiter({
   max: Number(process.env.API_RATE_LIMIT_MAX) || 30
 }));
 app.use((req, res, next) => {
+  const requestId = crypto.randomUUID();
+  const startedAt = Date.now();
+  req.requestId = requestId;
+  res.setHeader("X-Request-Id", requestId);
+  res.on("finish", () => {
+    if (res.statusCode >= 500) {
+      console.error(JSON.stringify({
+        level: "error",
+        event: "http_request_failed",
+        requestId,
+        method: req.method,
+        route: req.route?.path || "unmatched",
+        statusCode: res.statusCode,
+        durationMs: Date.now() - startedAt
+      }));
+    }
+  });
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
