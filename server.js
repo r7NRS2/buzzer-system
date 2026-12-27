@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
+const { createRateLimiter, socketEventRateLimit } = require("./middleware/rate-limit");
 
 const PORT = Number(process.env.PORT) || 3000;
 const ROOM_TTL_MS = 3 * 60 * 60 * 1000;
@@ -20,6 +21,10 @@ const io = new Server(server, {
 
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
+app.use("/api", createRateLimiter({
+  windowMs: Number(process.env.API_RATE_LIMIT_WINDOW_MS) || 60_000,
+  max: Number(process.env.API_RATE_LIMIT_MAX) || 30
+}));
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
@@ -233,6 +238,11 @@ function removePlayer(socket) {
   socket.data.roomCode = null;
   publishRoom(room);
 }
+
+io.use(socketEventRateLimit({
+  windowMs: Number(process.env.SOCKET_RATE_LIMIT_WINDOW_MS) || 10_000,
+  max: Number(process.env.SOCKET_RATE_LIMIT_MAX) || 60
+}));
 
 io.on("connection", (socket) => {
   socket.data.joinFailures = 0;
