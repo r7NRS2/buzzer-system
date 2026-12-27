@@ -194,33 +194,10 @@ function startBuzzerCycle(room, firstTeam) {
   room.winner = firstTeam;
   room.roundFirstTeam = firstTeam;
   room.roundAllowedTeam = null;
-  room.roundPhase = "cooldown";
-  room.roundEndsAt = Date.now() + FIRST_TEAM_LOCK_MS;
+  room.roundPhase = "pending";
+  room.roundEndsAt = null;
   room.locked = true;
   publishRoom(room);
-
-  room.roundTimer = setTimeout(() => {
-    if (rooms.get(room.code) !== room || room.roundPhase !== "cooldown") return;
-    room.roundPhase = "opponent";
-    room.roundAllowedTeam = firstTeam === "A" ? "B" : "A";
-    room.roundEndsAt = Date.now() + OPPONENT_WINDOW_MS;
-    room.locked = false;
-    publishRoom(room);
-
-    room.roundTimer = setTimeout(() => {
-      if (rooms.get(room.code) !== room || room.roundPhase !== "opponent") return;
-      room.roundPhase = "open";
-      room.roundFirstTeam = null;
-      room.roundAllowedTeam = null;
-      room.roundEndsAt = null;
-      room.winner = null;
-      room.locked = false;
-      room.roundTimer = null;
-      publishRoom(room);
-    }, OPPONENT_WINDOW_MS);
-    room.roundTimer.unref?.();
-  }, FIRST_TEAM_LOCK_MS);
-  room.roundTimer.unref?.();
 }
 
 function publishRoom(room) {
@@ -341,7 +318,7 @@ io.on("connection", (socket) => {
     const room = getRoom(socket);
     const player = room && room.players.get(socket.id);
     if (!room || !player || player.isOwner || !player.team) return;
-    if (room.roundPhase === "cooldown") return;
+    if (room.roundPhase === "pending") return;
     if (room.roundPhase === "opponent" && player.team !== room.roundAllowedTeam) return;
     if (room.roundPhase !== "open" && room.roundPhase !== "opponent") return;
     startBuzzerCycle(room, player.team);
@@ -351,6 +328,25 @@ io.on("connection", (socket) => {
     const room = getRoom(socket);
     if (!room || !isOwner(socket, room, payload.ownerToken)) return emitError(socket, "هذه العملية متاحة لصاحب الغرفة فقط.");
     switch (payload.action) {
+      case "answer-correct":
+        if (room.roundPhase !== "pending") return;
+        clearRoundTimer(room);
+        room.locked = false;
+        room.winner = null;
+        room.roundPhase = "open";
+        room.roundFirstTeam = null;
+        room.roundAllowedTeam = null;
+        room.roundEndsAt = null;
+        break;
+      case "answer-wrong":
+        if (room.roundPhase !== "pending" || !room.roundFirstTeam) return;
+        clearRoundTimer(room);
+        room.roundPhase = "opponent";
+        room.roundAllowedTeam = room.roundFirstTeam === "A" ? "B" : "A";
+        room.roundEndsAt = null;
+        room.winner = null;
+        room.locked = false;
+        break;
       case "reset":
         clearRoundTimer(room);
         room.locked = false;
