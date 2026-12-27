@@ -86,7 +86,7 @@ try{
     const status=document.createElement("span");status.className="tag";status.textContent=room.visibility==="private"?"خاصة":"عامة";
     title.append(name,status);card.append(title);
     const details=document.createElement("p");details.className="comment";
-    const phase=room.roundPhase==="cooldown"?"توقف 5 ثوانٍ":room.roundPhase==="opponent"?"فرصة الفريق "+room.roundAllowedTeam:"الجولة مفتوحة";details.textContent="اللاعبون: "+room.players.length+" · الحكام: "+room.judges+" · النتيجة: "+room.scores.A+" - "+room.scores.B+" · "+phase;
+    const phase=room.roundPhase==="pending"?"بانتظار قرار الحكم (الفريق "+room.roundFirstTeam+")":room.roundPhase==="opponent"?"الدور للفريق "+room.roundAllowedTeam:"الجولة مفتوحة";details.textContent="اللاعبون: "+room.players.length+" · الحكام: "+room.judges+" · النتيجة: "+room.scores.A+" - "+room.scores.B+" · "+phase;
     card.append(details);
     if(room.players.length){const people=document.createElement("p");people.className="small";people.textContent=room.players.map(p=>p.name+(p.team?" (الفريق "+p.team+")":"")).join("، ");card.append(people);}
     liveList.append(card);
