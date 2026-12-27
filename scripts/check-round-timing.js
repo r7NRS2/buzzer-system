@@ -76,23 +76,31 @@ async function waitForServer() {
     teamB.emit("team:select", "B");
     await stateB;
 
-    const cooldownPromise = waitFor(teamA, "room:state", (state) => state.roundPhase === "cooldown");
+    const pendingPromise = waitFor(teamA, "room:state", (state) => state.roundPhase === "pending");
     teamA.emit("press");
-    const cooldown = await cooldownPromise;
-    assert.equal(cooldown.winner, "A");
-    assert.equal(cooldown.locked, true, "both teams must be locked for the first five seconds");
+    const pending = await pendingPromise;
+    assert.equal(pending.winner, "A");
+    assert.equal(pending.locked, true, "both teams stay locked until the judge decides");
 
-    const opponentPromise = waitFor(teamB, "room:state", (state) => state.roundPhase === "opponent", 7_000);
-    const opponentWindow = await opponentPromise;
-    assert.equal(opponentWindow.roundAllowedTeam, "B", "only the opposing team gets the next window");
-    assert.equal(opponentWindow.locked, false);
+    const ownerPending = waitFor(owner, "room:state", (state) => state.roundPhase === "pending");
+    owner.emit("owner:action", { action: "answer-wrong", ownerToken: created.ownerToken });
+    const opponentTurn = await ownerPending;
+    assert.equal(opponentTurn.roundAllowedTeam, "B", "wrong answer gives the turn only to the opposing team");
+    assert.equal(opponentTurn.locked, false);
 
-    const openPromise = waitFor(teamA, "room:state", (state) => state.roundPhase === "open", 12_000);
+    const nextPendingPromise = waitFor(teamB, "room:state", (state) => state.roundPhase === "pending" && state.roundFirstTeam === "B");
+    teamA.emit("press");
+    teamB.emit("press");
+    const nextPending = await nextPendingPromise;
+    assert.equal(nextPending.winner, "B", "the blocked team cannot steal the opponent turn");
+
+    const openPromise = waitFor(owner, "room:state", (state) => state.roundPhase === "open");
+    owner.emit("owner:action", { action: "answer-correct", ownerToken: created.ownerToken });
     const openState = await openPromise;
     assert.equal(openState.roundAllowedTeam, null);
-    assert.equal(openState.winner, null, "round should return to a neutral open state after ten seconds");
+    assert.equal(openState.winner, null, "correct answer resets the buzzer for both teams");
 
-    console.log("Buzzer timing integration checks passed (5-second lock + 10-second opponent window).");
+    console.log("Buzzer judge decision integration checks passed (correct resets; wrong opens the opposing team).");
   } finally {
     for (const socket of sockets) socket.disconnect();
     child.kill("SIGTERM");
