@@ -107,6 +107,7 @@ app.get("/api/admin/live", async (req, res) => {
       players: [...room.players.values()].filter((player) => !player.isOwner).map(({ name, team }) => ({ name, team })),
       judges: [...room.players.values()].filter((player) => player.isOwner).length,
       scores: { ...room.scores }, locked: room.locked, winner: room.winner,
+      roundPhase: room.roundPhase, roundAllowedTeam: room.roundAllowedTeam, roundEndsAt: room.roundEndsAt,
       createdAt: room.createdAt, updatedAt: room.updatedAt
     }));
     res.setHeader("Cache-Control", "no-store");
