@@ -82,9 +82,9 @@ async function waitForServer() {
     assert.equal(pending.winner, "A");
     assert.equal(pending.locked, true, "both teams stay locked until the judge decides");
 
-    const ownerPending = waitFor(owner, "room:state", (state) => state.roundPhase === "pending");
+    const opponentTurnPromise = waitFor(teamB, "room:state", (state) => state.roundPhase === "opponent");
     owner.emit("owner:action", { action: "answer-wrong", ownerToken: created.ownerToken });
-    const opponentTurn = await ownerPending;
+    const opponentTurn = await opponentTurnPromise;
     assert.equal(opponentTurn.roundAllowedTeam, "B", "wrong answer gives the turn only to the opposing team");
     assert.equal(opponentTurn.locked, false);
 
