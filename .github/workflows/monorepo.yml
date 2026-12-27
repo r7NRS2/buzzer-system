@@ -1,0 +1,32 @@
+name: Monorepo foundation CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "packages/**"
+      - "pnpm-workspace.yaml"
+      - "turbo.json"
+      - "tsconfig.base.json"
+      - "package.json"
+      - "tests/**"
+      - ".github/workflows/monorepo.yml"
+
+jobs:
+  workspace-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+      - name: Install workspace dependencies
+        run: pnpm install --no-frozen-lockfile
+      - name: Type-check workspaces
+        run: pnpm check:workspace
+      - name: Build applications
+        run: pnpm build
