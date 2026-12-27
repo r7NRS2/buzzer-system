@@ -1,0 +1,12 @@
+{$SITE_DOMAIN:localhost} {
+  encode zstd gzip
+  header {
+    X-Content-Type-Options nosniff
+    X-Frame-Options DENY
+    Referrer-Policy no-referrer
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  }
+  handle /api/* { reverse_proxy api:3000 }
+  handle /socket.io/* { reverse_proxy api:3000 }
+  handle { reverse_proxy web:3001 }
+}

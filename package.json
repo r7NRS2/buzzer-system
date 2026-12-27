@@ -1,19 +1,19 @@
 {
   "name": "buzzer-system",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": false,
-  "description": "Modern Arabic real-time multiplayer buzzer rooms",
+  "description": "Buzzer Arena gradual enterprise monorepo migration",
   "main": "server.js",
+  "packageManager": "pnpm@9.15.4",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node scripts/check-schema.js && node scripts/check-auth-integration.js"
+    "check": "node --check server.js && node scripts/check-schema.js && node scripts/check-auth-integration.js",
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "check:workspace": "turbo run check",
+    "lint": "turbo run lint"
   },
-  "engines": {
-    "node": ">=20"
-  },
-  "dependencies": {
-    "express": "^4.21.2",
-    "socket.io": "^4.8.1"
-  },
+  "engines": { "node": ">=20" },
+  "devDependencies": { "turbo": "2.3.3" },
   "homepage": "https://buzzer-system-r57i.onrender.com"
 }
