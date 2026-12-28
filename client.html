@@ -41,7 +41,7 @@ const params=new URLSearchParams(location.search);const roomParam=params.get("ro
 const $=id=>document.getElementById(id);
 (async()=>{try{const cfg=await fetch("/api/config",{cache:"no-store"}).then(r=>r.json());if(!cfg.configured||!window.supabase)return;const authClient=window.supabase.createClient(cfg.supabaseUrl,cfg.anonKey);const {data}=await authClient.auth.getSession();if(data.session){const link=$("accountLink");link.href="/account";link.textContent="حسابي";}}catch(_error){}})();
 document.querySelectorAll("[data-visibility]").forEach(btn=>btn.addEventListener("click",()=>{visibility=btn.dataset.visibility;document.querySelectorAll("[data-visibility]").forEach(x=>x.classList.toggle("active",x===btn));}));
-if(desktopJudgeMode){$("createRoomSection").classList.remove("hide");$("joinSection").classList.add("hide");$("publicRoomsPanel").classList.add("hide");}else{$("createRoomSection").classList.add("hide");$("home").style.maxWidth="760px";document.title="لوحة الحكم | Buzzer Arena";}
+if(desktopJudgeMode){$("createRoomSection").classList.remove("hide");$("joinSection").classList.add("hide");$("publicRoomsPanel").classList.add("hide");$("home").style.maxWidth="760px";document.title="لوحة الحكم | Buzzer Arena";}else{$("createRoomSection").classList.add("hide");}
 function showGame(){ $("home").classList.add("hide");$("game").classList.remove("hide"); }
 function enterRoom(code,name){$("gameStatus").textContent="جارٍ الانضمام...";socket.emit("room:join",{code,name});}
 $("create").onclick=()=>{ $("homeNotice").textContent="جارٍ إنشاء غرفتك...";socket.emit("room:create",{name:$("roomName").value,visibility});};
