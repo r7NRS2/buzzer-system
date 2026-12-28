@@ -99,3 +99,37 @@ npm start
 - اتبع [دليل الإعداد المجاني](docs/FREE_SETUP.md). لا توجد حاجة إلى Service Role key في تكامل الواجهة الحالي.
 
 **حالة التكامل:** الواجهات ونقاط إعداد المصادقة ولوحة المالك أضيفت في طلب التطوير، لكن ربط المباريات الحية بقاعدة البيانات ونماذج إرسال التقييمات بعد المباراة ما زالا ضمن المرحلة التالية. لن تظهر إحصاءات حقيقية قبل إعداد Supabase وتسجيل البيانات.
+
+
+## Windows desktop application (Beta)
+
+The project can be packaged for Windows in two modes:
+
+- **Desktop window:** runs the local server on `127.0.0.1:3137` and opens the application in an Electron window.
+- **Browser launcher:** starts the same local server, opens the default browser, and leaves a tray icon with an explicit stop/quit action.
+
+Requirements: Windows 10/11, Node.js 20 or newer, and npm.
+
+Build locally:
+
+```powershell
+npm install
+npm run check
+npm run build:win
+```
+
+Artifacts are written to `release\\`:
+- `Buzzer-Arena-2.0.0-...-setup.exe` (installer; creates the desktop shortcut for the desktop-window mode).
+- `Buzzer-Arena-2.0.0-...-portable.exe` (portable executable).
+
+To run the browser-launcher mode from source:
+
+```powershell
+npm run desktop:browser
+```
+
+For an installed build, create a second shortcut to the installed `Buzzer Arena.exe` and add `--browser` to its Target field. The tray menu includes **إيقاف الخادم والخروج**. The desktop-window mode exits and stops the local server when its window is closed.
+
+The desktop package binds only to loopback and removes inherited Supabase URL/anon-key environment variables. Therefore account features requiring Supabase are intentionally unavailable in this local desktop build; do not use production credentials or production data. This is a local game build, not a replacement for the hosted multiplayer service. Other players can only connect to this desktop host if the networking model is deliberately changed and secured.
+
+This packaging configuration is experimental until a Windows build and manual smoke test pass.
