@@ -11,9 +11,10 @@ let mainWindow = null;
 let tray = null;
 let serverStarted = false;
 
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
-} else {
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
+if (!hasSingleInstanceLock) app.quit();
+
+if (hasSingleInstanceLock) {
   app.on("second-instance", () => {
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();
@@ -91,23 +92,25 @@ function createTray() {
   tray.on("double-click", () => shell.openExternal(APP_URL));
 }
 
-app.whenReady().then(async () => {
-  try {
-    startLocalServer();
-    await waitForServer();
-    if (isBrowserMode) {
-      createTray();
-      await shell.openExternal(APP_URL);
-    } else {
-      createWindow();
+if (hasSingleInstanceLock) {
+  app.whenReady().then(async () => {
+    try {
+      startLocalServer();
+      await waitForServer();
+      if (isBrowserMode) {
+        createTray();
+        await shell.openExternal(APP_URL);
+      } else {
+        createWindow();
+      }
+    } catch (error) {
+      const { dialog } = require("electron");
+      dialog.showErrorBox("Buzzer Arena", error.message);
+      app.quit();
     }
-  } catch (error) {
-    const { dialog } = require("electron");
-    dialog.showErrorBox("Buzzer Arena", error.message);
-    app.quit();
-  }
-});
+  });
 
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
-});
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") app.quit();
+  });
+}
