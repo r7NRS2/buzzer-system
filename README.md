@@ -101,35 +101,17 @@ npm start
 **حالة التكامل:** الواجهات ونقاط إعداد المصادقة ولوحة المالك أضيفت في طلب التطوير، لكن ربط المباريات الحية بقاعدة البيانات ونماذج إرسال التقييمات بعد المباراة ما زالا ضمن المرحلة التالية. لن تظهر إحصاءات حقيقية قبل إعداد Supabase وتسجيل البيانات.
 
 
-## Windows desktop application (Beta)
+## Windows desktop judge application (Beta)
 
-The project can be packaged for Windows in two modes:
+The Windows EXE is a dedicated judge console that connects to the hosted multiplayer service over HTTPS. The judge creates a room in the EXE, then the judge dashboard displays a QR code and join link for players' phones. Player phones join the hosted room and use the buzzer; the desktop EXE retains the judge controls.
 
-- **Desktop window:** runs the local server on `127.0.0.1:3137` and opens the application in an Electron window.
-- **Browser launcher:** starts the same local server, opens the default browser, and leaves a tray icon with an explicit stop/quit action.
+- The desktop app requires an internet connection.
+- Players do not install an app; they scan the QR code with their phone camera.
+- The QR code contains the hosted room's player join URL, never the judge token.
+- The Electron window restricts in-app navigation to the trusted Buzzer Arena origin and keeps context isolation, sandboxing, and disabled Node integration enabled.
+- Room state remains in the hosted server's current in-memory store; server restarts/redeployments can end active rooms.
+- The `?desktop=1` page mode hides player join and public-room controls in the desktop interface. Server-side owner actions still require the per-room owner token.
 
-Requirements: Windows 10/11, Node.js 20 or newer, and npm.
+Build locally on Windows 10/11 with Node.js 20 or newer using `npm install`, `npm run check`, then `npm run build:win`. The NSIS installer is written to `release/`.
 
-Build locally:
-
-```powershell
-npm install
-npm run check
-npm run build:win
-```
-
-Artifacts are written to `release\\`:
-- `Buzzer-Arena-2.0.0-...-setup.exe` (installer; creates the desktop shortcut for the desktop-window mode).
-- `Buzzer-Arena-2.0.0-...-portable.exe` (portable executable).
-
-To run the browser-launcher mode from source:
-
-```powershell
-npm run desktop:browser
-```
-
-For an installed build, create a second shortcut to the installed `Buzzer Arena.exe` and add `--browser` to its Target field. The tray menu includes **إيقاف الخادم والخروج**. The desktop-window mode exits and stops the local server when its window is closed.
-
-The desktop package binds only to loopback and removes inherited Supabase URL/anon-key environment variables. Therefore account features requiring Supabase are intentionally unavailable in this local desktop build; do not use production credentials or production data. This is a local game build, not a replacement for the hosted multiplayer service. Other players can only connect to this desktop host if the networking model is deliberately changed and secured.
-
-This packaging configuration is experimental until a Windows build and manual smoke test pass.
+This is a beta package and requires a successful Windows CI build plus a real-device QR scan test before release.
