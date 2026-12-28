@@ -128,6 +128,14 @@ app.get("/admin", (_req, res) => res.sendFile(__dirname + "/admin.html"));
 
 app.get("/", (_req, res) => res.sendFile(__dirname + "/client.html"));
 app.get("/master.html", (_req, res) => res.sendFile(__dirname + "/master.html"));
+app.get("/manifest.webmanifest", (_req, res) => res.sendFile(__dirname + "/manifest.webmanifest"));
+app.get("/sw.js", (_req, res) => {
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Service-Worker-Allowed", "/");
+  res.sendFile(__dirname + "/sw.js");
+});
+app.get("/offline.html", (_req, res) => res.sendFile(__dirname + "/offline.html"));
+app.get("/icons/buzzer-arena.svg", (_req, res) => res.sendFile(__dirname + "/icons/buzzer-arena.svg"));
 app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
 
 const rooms = new Map();

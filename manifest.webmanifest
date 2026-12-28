@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Buzzer Arena",
+  "short_name": "Buzzer",
+  "description": "منصة الجرس والتحديات المباشرة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090e1d",
+  "theme_color": "#090e1d",
+  "categories": ["games", "social"],
+  "icons": [
+    {
+      "src": "/icons/buzzer-arena.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
