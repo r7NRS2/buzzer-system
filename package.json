@@ -6,7 +6,7 @@
   "main": "electron/main.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check electron/main.js && node scripts/check-schema.js && node scripts/check-auth-integration.js && node scripts/check-round-timing.js && node scripts/check-rate-limit.js",
+    "check": "node --check server.js && node --check electron/main.js && node scripts/check-schema.js && node scripts/check-auth-integration.js && node scripts/check-round-timing.js && node scripts/check-rate-limit.js && node scripts/check-desktop-qr.js",
     "desktop": "electron .",
     "desktop:browser": "electron . --browser",
     "build:win": "electron-builder --win nsis"
@@ -35,7 +35,8 @@
       "server.js",
       "middleware/**/*",
       "*.html",
-      "package.json"
+      "package.json",
+      "scripts/check-desktop-qr.js"
     ],
     "asar": true,
     "win": {
