@@ -269,6 +269,7 @@ io.on("connection", (socket) => {
   socket.on("rooms:list", () => socket.emit("rooms:list", listPublicRooms()));
 
   socket.on("room:create", (payload = {}) => {
+    if (socket.handshake.auth?.clientMode !== "desktop") return emitError(socket, "إنشاء الغرف متاح من تطبيق الحكم على الكمبيوتر فقط.");
     if (rooms.size >= MAX_ROOMS) return emitError(socket, "وصلنا للحد المؤقت للغرف. حاول لاحقًا.");
     removePlayer(socket);
     const code = makeCode();
