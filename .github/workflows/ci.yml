@@ -65,7 +65,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Install dependencies
         run: npm install
@@ -73,13 +72,13 @@ jobs:
       - name: Run project checks
         run: npm run check
 
-      - name: Build Windows installer and portable executable
+      - name: Build Windows NSIS installer only
         run: npm run build:win
 
       - name: Upload Windows packages
         uses: actions/upload-artifact@v4
         with:
-          name: buzzer-arena-windows
-          path: release/*.exe
+          name: buzzer-arena-setup
+          path: release/*-setup.exe
           if-no-files-found: error
           retention-days: 7
