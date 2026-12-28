@@ -7,6 +7,7 @@ const { Server } = require("socket.io");
 const { createRateLimiter, socketEventRateLimit } = require("./middleware/rate-limit");
 
 const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || "0.0.0.0";
 const ROOM_TTL_MS = 3 * 60 * 60 * 1000;
 const MAX_ROOMS = 100;
 const FIRST_TEAM_LOCK_MS = 5_000;
@@ -428,6 +429,6 @@ setInterval(() => {
   io.emit("rooms:list", listPublicRooms());
 }, 60_000).unref();
 
-server.listen(PORT, "0.0.0.0", () => {
+server.listen(PORT, HOST, () => {
   console.log(`Buzzer system listening on port ${PORT}`);
 });
