@@ -30,8 +30,8 @@ function waitFor(socket, event, predicate = () => true, timeoutMs = 5_000) {
   });
 }
 
-async function connectClient() {
-  const socket = io(baseUrl, { transports: ["websocket"], reconnection: false, timeout: 5_000 });
+async function connectClient(auth = {}) {
+  const socket = io(baseUrl, { auth, transports: ["websocket"], reconnection: false, timeout: 5_000 });
   await waitFor(socket, "connect");
   return socket;
 }
@@ -51,7 +51,7 @@ async function waitForServer() {
   const sockets = [];
   try {
     await waitForServer();
-    const owner = await connectClient();
+    const owner = await connectClient({ clientMode: "desktop" });
     sockets.push(owner);
     const createdPromise = waitFor(owner, "room:created");
     owner.emit("room:create", { name: "Round timing test", visibility: "private" });
