@@ -3,10 +3,13 @@
   "version": "2.0.0",
   "private": false,
   "description": "Modern Arabic real-time multiplayer buzzer rooms",
-  "main": "server.js",
+  "main": "electron/main.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node scripts/check-schema.js && node scripts/check-auth-integration.js && node scripts/check-round-timing.js && node scripts/check-rate-limit.js"
+    "check": "node --check server.js && node --check electron/main.js && node scripts/check-schema.js && node scripts/check-auth-integration.js && node scripts/check-round-timing.js && node scripts/check-rate-limit.js",
+    "desktop": "electron .",
+    "desktop:browser": "electron . --browser",
+    "build:win": "electron-builder --win nsis portable"
   },
   "engines": {
     "node": ">=20"
@@ -17,6 +20,38 @@
   },
   "homepage": "https://buzzer-system-r57i.onrender.com",
   "devDependencies": {
-    "socket.io-client": "^4.8.1"
+    "socket.io-client": "^4.8.1",
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.buzzerarena.desktop",
+    "productName": "Buzzer Arena",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "server.js",
+      "middleware/**/*",
+      "*.html",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "artifactName": "Buzzer-Arena-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Buzzer Arena"
+    }
   }
 }
