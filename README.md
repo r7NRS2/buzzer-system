@@ -113,6 +113,6 @@ The Windows EXE is a dedicated judge console that connects to the hosted multipl
 - The `?desktop=1` page mode hides player join and public-room controls in the desktop interface. Server-side owner actions still require the per-room owner token.
 - The desktop-mode marker is a product-flow gate, not hardware attestation; it must not be treated as proof that a client is an authentic EXE. A stronger judge-only security policy would require authenticated judge accounts or server-issued tickets.
 
-Build locally on Windows 10/11 with Node.js 20 or newer using `npm install`, `npm run check`, then `npm run build:win`. The NSIS installer is written to `release/`.
+Build locally on Windows 10/11 with Node.js 22.12 or newer using `npm install`, `npm run check`, then `npm run build:win`. The NSIS installer is written to `release/`.
 
 This is a beta package and requires a successful Windows CI build plus a real-device QR scan test before release.
