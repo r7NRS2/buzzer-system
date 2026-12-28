@@ -1,0 +1,16 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const master = fs.readFileSync("master.html", "utf8");
+const client = fs.readFileSync("client.html", "utf8");
+const electron = fs.readFileSync("electron/main.js", "utf8");
+assert.match(master, /id="roomQr"/);
+assert.match(master, /qrcode@1\.5\.4/);
+assert.match(master, /QRCode\.toCanvas/);
+assert.match(master, /roomJoinUrl\(\)/);
+assert.match(client, /desktopJudgeMode/);
+assert.match(client, /id="joinSection"/);
+assert.match(electron, /https:\/\/buzzer-system-r57i\.onrender\.com/);
+assert.match(electron, /contextIsolation: true, nodeIntegration: false, sandbox: true/);
+assert.match(electron, /isTrustedAppUrl/);
+console.log("Desktop judge QR checks passed.");
