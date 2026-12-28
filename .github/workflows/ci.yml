@@ -49,6 +49,7 @@ jobs:
           # Supabase is intentionally not configured in CI; the endpoint must report the missing service.
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/api/admin/live)" = "503"
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/socket.io/socket.io.js)" = "200"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/vendor/qrcode.min.js)" = "200"
 
           for path in server.js package.json README.md render.yaml; do
             code="$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:3000/$path")"
