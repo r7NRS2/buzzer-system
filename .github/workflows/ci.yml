@@ -54,3 +54,32 @@ jobs:
             code="$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:3000/$path")"
             test "$code" = "404"
           done
+
+  windows-desktop-build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run project checks
+        run: npm run check
+
+      - name: Build Windows installer and portable executable
+        run: npm run build:win
+
+      - name: Upload Windows packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: buzzer-arena-windows
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 7
