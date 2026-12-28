@@ -4,8 +4,10 @@ const crypto = require("crypto");
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
+const { createRateLimiter, socketEventRateLimit } = require("./middleware/rate-limit");
 
 const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || "0.0.0.0";
 const ROOM_TTL_MS = 3 * 60 * 60 * 1000;
 const MAX_ROOMS = 100;
 const FIRST_TEAM_LOCK_MS = 5_000;
@@ -20,7 +22,28 @@ const io = new Server(server, {
 
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
+app.use("/api", createRateLimiter({
+  windowMs: Number(process.env.API_RATE_LIMIT_WINDOW_MS) || 60_000,
+  max: Number(process.env.API_RATE_LIMIT_MAX) || 30
+}));
 app.use((req, res, next) => {
+  const requestId = crypto.randomUUID();
+  const startedAt = Date.now();
+  req.requestId = requestId;
+  res.setHeader("X-Request-Id", requestId);
+  res.on("finish", () => {
+    if (res.statusCode >= 500) {
+      console.error(JSON.stringify({
+        level: "error",
+        event: "http_request_failed",
+        requestId,
+        method: req.method,
+        route: req.route?.path || "unmatched",
+        statusCode: res.statusCode,
+        durationMs: Date.now() - startedAt
+      }));
+    }
+  });
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
@@ -128,6 +151,7 @@ app.get("/admin", (_req, res) => res.sendFile(__dirname + "/admin.html"));
 
 app.get("/", (_req, res) => res.sendFile(__dirname + "/client.html"));
 app.get("/master.html", (_req, res) => res.sendFile(__dirname + "/master.html"));
+app.get("/vendor/qrcode.min.js", (_req, res) => res.sendFile(require.resolve("qrcode/build/qrcode.min.js")));
 app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
 
 const rooms = new Map();
@@ -234,6 +258,11 @@ function removePlayer(socket) {
   publishRoom(room);
 }
 
+io.use(socketEventRateLimit({
+  windowMs: Number(process.env.SOCKET_RATE_LIMIT_WINDOW_MS) || 10_000,
+  max: Number(process.env.SOCKET_RATE_LIMIT_MAX) || 60
+}));
+
 io.on("connection", (socket) => {
   socket.data.joinFailures = 0;
   socket.emit("rooms:list", listPublicRooms());
@@ -241,6 +270,7 @@ io.on("connection", (socket) => {
   socket.on("rooms:list", () => socket.emit("rooms:list", listPublicRooms()));
 
   socket.on("room:create", (payload = {}) => {
+    if (socket.handshake.auth?.clientMode !== "desktop") return emitError(socket, "إنشاء الغرف متاح من تطبيق الحكم على الكمبيوتر فقط.");
     if (rooms.size >= MAX_ROOMS) return emitError(socket, "وصلنا للحد المؤقت للغرف. حاول لاحقًا.");
     removePlayer(socket);
     const code = makeCode();
@@ -401,6 +431,6 @@ setInterval(() => {
   io.emit("rooms:list", listPublicRooms());
 }, 60_000).unref();
 
-server.listen(PORT, "0.0.0.0", () => {
+server.listen(PORT, HOST, () => {
   console.log(`Buzzer system listening on port ${PORT}`);
 });

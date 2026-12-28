@@ -99,3 +99,20 @@ npm start
 - اتبع [دليل الإعداد المجاني](docs/FREE_SETUP.md). لا توجد حاجة إلى Service Role key في تكامل الواجهة الحالي.
 
 **حالة التكامل:** الواجهات ونقاط إعداد المصادقة ولوحة المالك أضيفت في طلب التطوير، لكن ربط المباريات الحية بقاعدة البيانات ونماذج إرسال التقييمات بعد المباراة ما زالا ضمن المرحلة التالية. لن تظهر إحصاءات حقيقية قبل إعداد Supabase وتسجيل البيانات.
+
+
+## Windows desktop judge application (Beta)
+
+The Windows EXE is a dedicated judge console that connects to the hosted multiplayer service over HTTPS. The judge creates a room in the EXE, then the judge dashboard displays a QR code and join link for players' phones. Player phones join the hosted room and use the buzzer; the desktop EXE retains the judge controls.
+
+- The desktop app requires an internet connection.
+- Players do not install an app; they scan the QR code with their phone camera.
+- The QR code contains the hosted room's player join URL, never the judge token.
+- The Electron window restricts in-app navigation to the trusted Buzzer Arena origin and keeps context isolation, sandboxing, and disabled Node integration enabled.
+- Room state remains in the hosted server's current in-memory store; server restarts/redeployments can end active rooms.
+- The `?desktop=1` page mode hides player join and public-room controls in the desktop interface. Server-side owner actions still require the per-room owner token.
+- The desktop-mode marker is a product-flow gate, not hardware attestation; it must not be treated as proof that a client is an authentic EXE. A stronger judge-only security policy would require authenticated judge accounts or server-issued tickets.
+
+Build locally on Windows 10/11 with Node.js 22.12 or newer using `npm install`, `npm run check`, then `npm run build:win`. The NSIS installer is written to `release/`.
+
+This is a beta package and requires a successful Windows CI build plus a real-device QR scan test before release.

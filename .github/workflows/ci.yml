@@ -16,7 +16,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install dependencies
         run: npm install
@@ -49,8 +49,37 @@ jobs:
           # Supabase is intentionally not configured in CI; the endpoint must report the missing service.
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/api/admin/live)" = "503"
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/socket.io/socket.io.js)" = "200"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/vendor/qrcode.min.js)" = "200"
 
           for path in server.js package.json README.md render.yaml; do
             code="$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:3000/$path")"
             test "$code" = "404"
           done
+
+  windows-desktop-build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run project checks
+        run: npm run check
+
+      - name: Build Windows NSIS installer only
+        run: npm run build:win
+
+      - name: Upload Windows packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: buzzer-arena-setup
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 7
