@@ -79,6 +79,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: buzzer-arena-setup
-          path: release/*-setup.exe
+          path: release/*.exe
           if-no-files-found: error
           retention-days: 7
