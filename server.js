@@ -151,6 +151,7 @@ app.get("/admin", (_req, res) => res.sendFile(__dirname + "/admin.html"));
 
 app.get("/", (_req, res) => res.sendFile(__dirname + "/client.html"));
 app.get("/master.html", (_req, res) => res.sendFile(__dirname + "/master.html"));
+app.get("/vendor/qrcode.min.js", (_req, res) => res.sendFile(require.resolve("qrcode/build/qrcode.min.js")));
 app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
 
 const rooms = new Map();
