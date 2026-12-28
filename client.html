@@ -17,10 +17,10 @@
 <div class="field"><label for="roomName">اسم الغرفة</label><input class="input" id="roomName" maxlength="24" placeholder="مثلاً: تحدي الأصدقاء"></div>
 <div class="field"><label>نوع الغرفة</label><div class="choices"><button class="choice active" data-visibility="public">🌐 عامة<small>تظهر للجميع في القائمة</small></button><button class="choice" data-visibility="private">🔒 خاصة<small>بالرمز أو رابط الدعوة</small></button></div></div>
 <button class="btn primary" id="create">＋ إنشاء الغرفة</button><div class="notice" id="homeNotice"></div>
-<hr style="border:0;border-top:1px solid #ffffff12;margin:22px 0">
-<h2>عندك رمز دعوة؟</h2><p class="sub">اكتب الرمز وادخل مباشرة إلى أصحابك.</p><div class="joinrow"><input class="input" id="roomCode" maxlength="6" placeholder="مثال: A7K2PQ" style="text-transform:uppercase"><button class="btn secondary" id="joinCode">انضمام ←</button></div>
+<div id="joinSection"><hr style="border:0;border-top:1px solid #ffffff12;margin:22px 0">
+<h2>عندك رمز دعوة؟</h2><p class="sub">اكتب الرمز وادخل مباشرة إلى أصحابك.</p><div class="joinrow"><input class="input" id="roomCode" maxlength="6" placeholder="مثال: A7K2PQ" style="text-transform:uppercase"><button class="btn secondary" id="joinCode">انضمام ←</button></div></div>
 </section>
-<section class="panel"><div class="rooms-head"><div><h2>الغرف العامة</h2><p class="sub" style="margin:5px 0 0">تحديات مفتوحة بانتظارك</p></div><span class="count" id="roomCount">0 غرفة</span></div><div class="roomlist" id="roomList"><div class="empty">جارٍ تحميل الغرف...</div></div><div class="notice" id="listNotice"></div></section>
+<section class="panel" id="publicRoomsPanel"><div class="rooms-head"><div><h2>الغرف العامة</h2><p class="sub" style="margin:5px 0 0">تحديات مفتوحة بانتظارك</p></div><span class="count" id="roomCount">0 غرفة</span></div><div class="roomlist" id="roomList"><div class="empty">جارٍ تحميل الغرف...</div></div><div class="notice" id="listNotice"></div></section>
 </div>
 <div class="features"><span>✦ بدون تحميل تطبيق</span><span>✦ يعمل على الجوال والكمبيوتر</span><span>✦ غرف مستقلة</span></div>
 </main>
@@ -37,10 +37,11 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/socket.io/socket.io.js"></script>
 <script>
-const socket=io();const params=new URLSearchParams(location.search);const roomParam=params.get("room");let visibility="public",myTeam=null,roomState=null,joined=false;
+const socket=io();const params=new URLSearchParams(location.search);const roomParam=params.get("room");const desktopJudgeMode=params.get("desktop")==="1";let visibility="public",myTeam=null,roomState=null,joined=false;
 const $=id=>document.getElementById(id);
 (async()=>{try{const cfg=await fetch("/api/config",{cache:"no-store"}).then(r=>r.json());if(!cfg.configured||!window.supabase)return;const authClient=window.supabase.createClient(cfg.supabaseUrl,cfg.anonKey);const {data}=await authClient.auth.getSession();if(data.session){const link=$("accountLink");link.href="/account";link.textContent="حسابي";}}catch(_error){}})();
 document.querySelectorAll("[data-visibility]").forEach(btn=>btn.addEventListener("click",()=>{visibility=btn.dataset.visibility;document.querySelectorAll("[data-visibility]").forEach(x=>x.classList.toggle("active",x===btn));}));
+if(desktopJudgeMode){$("joinSection").classList.add("hide");$("publicRoomsPanel").classList.add("hide");$("home").style.maxWidth="760px";document.title="لوحة الحكم | Buzzer Arena";}
 function showGame(){ $("home").classList.add("hide");$("game").classList.remove("hide"); }
 function enterRoom(code,name){$("gameStatus").textContent="جارٍ الانضمام...";socket.emit("room:join",{code,name});}
 $("create").onclick=()=>{ $("homeNotice").textContent="جارٍ إنشاء غرفتك...";socket.emit("room:create",{name:$("roomName").value,visibility});};
