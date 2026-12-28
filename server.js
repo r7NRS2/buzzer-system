@@ -43,6 +43,10 @@ async function getAuthenticatedSupabaseUser(req) {
   return response.json();
 }
 
+app.get("/velocity-arena.css", (_req, res) => {
+  res.type("text/css").set("Cache-Control", "public, max-age=3600").sendFile(__dirname + "/velocity-arena.css");
+});
+
 app.get("/api/config", (_req, res) => {
   const supabaseUrl = process.env.SUPABASE_URL;
   const anonKey = process.env.SUPABASE_ANON_KEY;
